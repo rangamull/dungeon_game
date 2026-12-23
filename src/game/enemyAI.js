@@ -1,0 +1,51 @@
+// Enemies commit to their moves before the player acts, so nothing the player does this round can sway them.
+import { ENEMIES, ENEMY_ACTIONS } from "../data/config.js";
+import { applyStatus, damageThrough, hasStatus } from "./combatRules.js";
+import { pick } from "./run.js";
+import { enemyStats, playerStats } from "./stats.js";
+
+const SUPPORT = ["allyBuff", "teamBuff", "teamHeal"];
+
+function supportTargets(user, move, enemies) {
+  if (move.type === "teamHeal") return enemies.filter((e) => e.hp < e.maxVitality);
+  const pool = move.type === "allyBuff" ? enemies.filter((e) => e !== user) : enemies;
+  return pool.filter((e) => !hasStatus(e.statuses, move.status));
+}
+
+export function validActions(enemy, run) {
+  const { enemies, statuses } = run.combat;
+  return ENEMIES[enemy.type].actions.filter((id) => {
+    const move = ENEMY_ACTIONS[id];
+    if (move.type === "heal") return enemy.hp < enemy.maxVitality;
+    if (move.type === "selfBuff") return !hasStatus(enemy.statuses, move.status);
+    if (SUPPORT.includes(move.type)) return supportTargets(enemy, move, enemies).length > 0;
+    if (move.debuff) return !hasStatus(statuses, move.debuff);
+    return true;
+  });
+}
+
+// True if the attack kills without needing a critical hit.
+function isKillingBlow(enemy, move, run) {
+  if (move.type !== "attack") return false;
+  const fixed = move.fixedDamage !== undefined;
+  const damage = fixed ? move.fixedDamage : Math.max(0, enemyStats(enemy).attack + (move.attackMod ?? 0));
+  return damageThrough(damage, run.combat.statuses, fixed ? 0 : playerStats(run).shield) >= run.hp;
+}
+
+// Returns [{ uid, action, targetUid }] in turn order.
+export function planEnemyTurns(run, rng) {
+  // Earlier enemies' buffs and debuffs are noted on a copy, so later ones do not double them up.
+  const expected = structuredClone(run);
+  const { enemies, statuses } = expected.combat;
+  return enemies.map((enemy) => {
+    const options = validActions(enemy, expected);
+    const kills = options.filter((id) => isKillingBlow(enemy, ENEMY_ACTIONS[id], expected));
+    const action = pick(kills.length ? kills : options, rng);
+    const move = ENEMY_ACTIONS[action];
+    const target = SUPPORT.includes(move.type) ? pick(supportTargets(enemy, move, enemies), rng) : enemy;
+
+    if (move.status && move.type !== "teamHeal") applyStatus(expected, target.statuses, move.status, false);
+    if (move.debuff) applyStatus(expected, statuses, move.debuff, false);
+    return { uid: enemy.uid, action, targetUid: target.uid };
+  });
+}

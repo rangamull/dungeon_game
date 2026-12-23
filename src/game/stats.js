@@ -1,0 +1,67 @@
+import { CLASSES, POINT_VALUES, RELICS, RULES, STATUSES } from "../data/config.js";
+
+export const STAT_KEYS = ["maxVitality", "shield", "attack", "crit", "regen"];
+
+function addMods(total, mods = {}) {
+  // Mods that are not stats (susceptible) are applied where damage is dealt.
+  for (const key of Object.keys(mods)) if (key in total) total[key] += mods[key];
+}
+
+function floor(stats) {
+  for (const key of STAT_KEYS) stats[key] = Math.max(key === "maxVitality" ? 1 : 0, stats[key]);
+  return stats;
+}
+
+export function playerStats(run) {
+  const cls = CLASSES[run.classId];
+  const total = { ...cls.base };
+  for (const key of STAT_KEYS) total[key] += cls.points[key] * POINT_VALUES[key] * run.charLevel;
+  for (const id of run.relics) addMods(total, RELICS[id].mods);
+  for (const buff of run.buffs) addMods(total, buff.mods);
+  for (const s of run.combat?.statuses ?? []) addMods(total, STATUSES[s.id].mods);
+  return floor(total);
+}
+
+const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", crit: "Crit", regen: "Regen", susceptible: "damage from attacks" };
+
+export const describeMods = (mods) =>
+  Object.entries(mods)
+    .map(([k, v]) => `${v > 0 ? "+" : "−"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
+    .join(", ");
+
+export const extraDamageTaken = (statuses) => statuses.reduce((sum, s) => sum + (STATUSES[s.id].mods.susceptible ?? 0), 0);
+
+export function enemyStats(enemy) {
+  const total = { maxVitality: enemy.maxVitality, shield: enemy.shield, attack: enemy.attack, crit: enemy.crit, regen: 0 };
+  for (const s of enemy.statuses) addMods(total, STATUSES[s.id].mods);
+  return floor(total);
+}
+
+// Apply a change that may move Max Vitality; current Vitality rises by the same amount.
+export function withVitalitySync(run, change) {
+  const before = playerStats(run).maxVitality;
+  change();
+  const after = playerStats(run).maxVitality;
+  if (after > before) run.hp += after - before;
+  run.hp = Math.min(run.hp, after);
+}
+
+export function gainExp(run, amount) {
+  const messages = [`+${amount} EXP`];
+  run.exp += amount;
+  while (run.exp >= RULES.expPerLevel) {
+    run.exp -= RULES.expPerLevel;
+    withVitalitySync(run, () => {
+      run.charLevel += 1;
+    });
+    const healed = healPlayer(run, Math.ceil(playerStats(run).maxVitality * RULES.levelUpHeal));
+    messages.push(`Level up! You are now level ${run.charLevel}.${healed ? ` You heal ${healed} Vitality.` : ""}`);
+  }
+  return messages;
+}
+
+export function healPlayer(run, amount) {
+  const healed = Math.max(0, Math.min(amount, playerStats(run).maxVitality - run.hp));
+  run.hp += healed;
+  return healed;
+}

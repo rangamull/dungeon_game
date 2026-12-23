@@ -1,0 +1,49 @@
+import { useState } from "react";
+import Sprite from "../components/Sprite.jsx";
+import { CLASSES } from "../data/config.js";
+
+export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart }) {
+  const [name, setName] = useState("");
+  const [classId, setClassId] = useState(null);
+  const ready = name.trim() && classId;
+
+  return (
+    <main className="screen title">
+      <h1>Verdant Depths</h1>
+      <p className="muted">Demo · Tiers 1–2</p>
+      <form
+        className="panel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) onStart(name.trim(), classId);
+        }}
+      >
+        <label htmlFor="name">Character name</label>
+        <input id="name" value={name} maxLength={16} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <p>Choose your character</p>
+        <div className="row">
+          {Object.values(CLASSES).map((c) => (
+            <button type="button" key={c.id} className="card" aria-pressed={classId === c.id} onClick={() => setClassId(c.id)}>
+              <Sprite name={c.sprite} size={96} />
+              <b>{c.name}</b>
+              <small>{c.blurb}</small>
+            </button>
+          ))}
+        </div>
+        <button type="submit" className="primary" disabled={!ready}>
+          Start
+        </button>
+      </form>
+      {savedRun && (
+        <button type="button" onClick={onContinue}>
+          Continue {savedRun.name}’s run (tier {savedRun.tier}, level {savedRun.level})
+        </button>
+      )}
+      {onDevStart && (
+        <button type="button" onClick={() => onDevStart(name.trim() || "Dev", classId ?? "spearman")}>
+          Dev: start at Tier 2
+        </button>
+      )}
+    </main>
+  );
+}
