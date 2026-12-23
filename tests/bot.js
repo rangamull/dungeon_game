@@ -1,5 +1,6 @@
 // The simulated player. In fights it tries each legal action, plays the fight out several times with its own dice
 // and keeps the action that did best. It never sees the game's real upcoming rolls or enemy moves.
+import { RULES } from "../src/data/config.js";
 import { CLASS_LOGIC } from "../src/game/characterClass/index.js";
 import { resolveRound } from "../src/game/combat.js";
 import { isFlinched } from "../src/game/combatRules.js";
@@ -7,9 +8,10 @@ import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor
 import { playerStats } from "../src/game/stats.js";
 
 const MAX_ROUNDS = 40;
+const STALL_ROUNDS = 100; // a fight this long is counted as a loss, so a simulation cannot hang
 const RELIC_PREFERENCE = ["kunai", "gauntlet", "tome", "acupuncture", "bloodySash"];
 const POTION_PREFERENCE = ["insight", "ember", "goop", "histamine", "stone", "guardian", "tonic", "hawk", "moss", "phoenix"];
-const MINOR_PREFERENCE = ["silveredDagger", "ironBracer", "eyeglass", "cake", "rustyDagger", "monocle", "brokenShield", "injectable", "bandaid", "sewingKit"];
+const MINOR_PREFERENCE = ["roids", "silveredDagger", "ironBracer", "eyeglass", "cake", "rustyDagger", "monocle", "brokenShield", "injectable", "bandaid", "sewingKit"];
 
 // Small seeded generator, so a simulation can be repeated exactly.
 export function seeded(seed) {
@@ -97,7 +99,7 @@ export function chooseDoor(run) {
 }
 
 function visitRoom(run) {
-  const offered = (list) => list.find((id) => run.room.offers.includes(id));
+  const offered = (list) => list.find((id) => run.room.offers.includes(id)) ?? run.room.offers[0]; // anything not ranked
   if (run.room.type === "chest") return takeRelic(run, offered(MINOR_PREFERENCE));
   const hurt = run.hp / playerStats(run).maxVitality < 0.5;
   return drinkPotion(run, offered(hurt ? ["phoenix", ...POTION_PREFERENCE] : POTION_PREFERENCE));
@@ -107,27 +109,28 @@ export function playRun(seed, rollouts, classId = "spearman") {
   const dice = seeded(seed * 2 + 1);
   const imagination = seeded(seed * 2 + 2);
   let run = createRun("Bot", classId, dice);
-  let clearedTier1 = false;
+  let tiersCleared = 0;
+  const entered = {}; // character on arriving at each later tier
   let finalBoss = null;
   while (run.screen !== "victory" && run.screen !== "gameover") {
+    if (run.combat?.round > STALL_ROUNDS && !run.combat.over) return { won: false, tiersCleared, entered, finalBoss, death: `tier ${run.tier} level ${run.level}: stalled` };
     if (run.screen === "combat" && !run.combat.over) {
       const [action, target] = chooseAction(run, rollouts, imagination);
       run = resolveRound(run, action, target, dice).at(-1).run;
     } else if (run.screen === "bossintro") {
-      if (run.tier === 2) finalBoss = { level: run.charLevel, ...playerStats(run) };
+      if (run.tier === RULES.finalTier) finalBoss = { level: run.charLevel, ...playerStats(run) };
       run = beginBossFight(run);
     } else if (run.screen === "reward") {
-      run = chooseRelic(
-        run,
-        RELIC_PREFERENCE.find((id) => run.relicChoices.includes(id)),
-      );
+      run = chooseRelic(run, RELIC_PREFERENCE.find((id) => run.relicChoices.includes(id)) ?? run.relicChoices[0]);
     } else if (run.screen === "tierclear") {
-      clearedTier1 = true;
+      tiersCleared += 1;
       run = descend(run, dice);
+      entered[run.tier] = { level: run.charLevel, ...playerStats(run) };
     } else if (run.screen === "doorways") run = enterDoor(run, chooseDoor(run), dice);
     else if (run.screen === "room" && !run.room.done) run = visitRoom(run);
     else run = proceed(run, dice);
   }
   const won = run.screen === "victory";
-  return { won, clearedTier1, finalBoss, death: won ? null : `tier ${run.tier} level ${run.level}: ${run.killedBy.replace(/ [ABC]$/, "")}` };
+  if (won) tiersCleared += 1;
+  return { won, tiersCleared, entered, finalBoss, death: won ? null : `tier ${run.tier} level ${run.level}: ${run.killedBy.replace(/ [ABC]$/, "")}` };
 }

@@ -6,7 +6,7 @@ import { CLASS_LOGIC } from "./characterClass/index.js";
 import { applyStatus, damageThrough, hasStatus, isFlinched, isImmune, reflectHit, rollAttack, turnDamage } from "./combatRules.js";
 import { planEnemyTurns } from "./enemyAI.js";
 import { createEnemy, winFight } from "./run.js";
-import { describeMods, enemyStats, healPlayer, playerStats, statusMods } from "./stats.js";
+import { describeMods, enemyStats, healPlayer, playerStats, statusMods, statusTotal } from "./stats.js";
 
 const critLabel = (isCrit, isDouble) => (isDouble ? "DOUBLE CRIT! " : isCrit ? "CRIT! " : "");
 
@@ -55,13 +55,27 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     return statuses.filter((s) => !STATUSES[s.id].mods.flinch);
   };
 
+  // All damage to an enemy goes through here, so a Barrier stops the next instance whatever its source.
+  // hasEffect: the hit carries something besides damage, which the Barrier blocks too. Returns false if blocked.
+  const hurtEnemy = (enemy, damage, fx, hasEffect = false) => {
+    if ((damage > 0 || hasEffect) && hasStatus(enemy.statuses, "barrier")) {
+      enemy.statuses = enemy.statuses.filter((s) => s.id !== "barrier");
+      fx.hits[enemy.uid] = { text: "Block" };
+      log(`${enemy.name}'s Barrier blocks the damage!`, "buff");
+      return false;
+    }
+    enemy.hp = Math.max(0, enemy.hp - damage);
+    return true;
+  };
+
   // Plague and itching hit at the end of the sufferer's own turn. Returns the last source, for the death message.
   const suffer = (target, statuses, shield, name, key, fx) => {
     let source = null;
     for (const hit of turnDamage(statuses, shield)) {
       if (target.hp <= 0) break;
       if (key === "player" && cls.absorb?.(turn, hit.source)) continue;
-      target.hp = Math.max(0, target.hp - hit.damage);
+      if (key !== "player" && !hurtEnemy(target, hit.damage, fx)) continue;
+      if (key === "player") target.hp = Math.max(0, target.hp - hit.damage);
       source = hit.source;
       fx.hits[key] = { text: `-${hit.damage}` };
       log(`${name} takes ${hit.damage} damage from ${hit.source}.`, "bad");
@@ -89,16 +103,18 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
       if (!current) log(`${enemy.name} is now ${STATUSES[id].name}.`, "player");
       applyStatus(run, enemy.statuses, id, false, { [id]: Math.max(strength, current ? statusMods(current)[id] : 0) });
     },
-    strike(enemy, attack, actionName) {
+    // Returns false if a Barrier stopped it. hasEffect: the move goes on to leave a status.
+    strike(enemy, attack, actionName, { hasEffect = false } = {}) {
       const { isCrit, isDouble, damage } = rollAttack(attack, this.stats.crit, rng);
       const { taken, reflected } = reflectHit(damageThrough(damage, enemy.statuses, enemyStats(enemy).shield), enemy.statuses);
-      enemy.hp = Math.max(0, enemy.hp - taken);
+      if (!hurtEnemy(enemy, taken, fx, hasEffect || run.buffs.some((b) => b.onAttack))) return false;
       fx.hits[enemy.uid] = { text: `-${taken}`, crit: isCrit };
       log(`${run.name} uses ${actionName} on ${enemy.name}: ${critLabel(isCrit, isDouble)}${taken} damage.`, isCrit ? "crit" : "player");
       if (reflected) reflections.push({ name: enemy.name, damage: reflected });
       for (const { onAttack } of run.buffs) {
         if (onAttack) this.afflict(enemy, onAttack.status, onAttack.mods[onAttack.status]);
       }
+      return true;
     },
   };
   const reflections = [];
@@ -130,18 +146,34 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     const ally = c.enemies.find((e) => e.uid === aim);
     const fizzle = () => log(`${enemy.name} tries to use ${move.name}, but it has no effect.`, "buff");
 
-    if (flinching) {
+    if (!move && !flinching) {
+      log(`${enemy.name} bides its time.`);
+    } else if (flinching) {
       enemy.statuses = loseTurn(enemy.statuses, enemy.name);
     } else if (move.type === "attack") {
-      enemyAttack(turn, cls, enemy, move, efx, rng);
+      enemyAttack(turn, cls, enemy, move, efx, rng, hurtEnemy);
     } else if (move.type === "summon") {
       if (c.enemies.length >= RULES.maxEnemies) fizzle();
       else {
         const base = ENEMIES[move.summon].name;
         const letter = [..."ABC"].find((l) => !c.enemies.some((e) => e.name === `${base} ${l}`));
-        const ally = createEnemy(move.summon, `${move.summon}-r${c.round}-${uid}`, ` ${letter}`);
+        const ally = createEnemy(move.summon, `${move.summon}-r${c.round}-${uid}`, move.once ? "" : ` ${letter}`);
+        if (move.once) enemy.spent = [...(enemy.spent ?? []), id];
         c.enemies.push(ally); // it has no planned move until next round
         log(`${enemy.name} uses ${move.name}: ${ally.name} joins the fight!`, "buff");
+      }
+    } else if (move.type === "sacrifice") {
+      // The planned ally may have fallen since; any other will do. With none left, the caster flinches.
+      const victim = ally ?? c.enemies.find((e) => e !== enemy);
+      if (!victim) {
+        applyStatus(run, enemy.statuses, "flinch", false);
+        log(`${enemy.name} tries to use ${move.name}, finds no ally to consume and flinches!`, "good");
+      } else {
+        const healed = enemy.maxVitality - enemy.hp;
+        c.enemies = c.enemies.filter((e) => e !== victim);
+        enemy.hp = enemy.maxVitality;
+        efx.hits[uid] = { text: `+${healed}`, heal: true };
+        log(`${enemy.name} uses ${move.name}: ${victim.name} is consumed and ${enemy.name} heals ${healed}.`, "buff");
       }
     } else if (move.all) {
       for (const each of c.enemies) applyStatus(run, each.statuses, move.status, false);
@@ -196,6 +228,13 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     log(`${run.name} regenerates ${healed} Vitality.`, "good");
     endFx.hits.player = { text: `+${healed}`, heal: true };
   }
+  for (const e of c.enemies) {
+    const regen = Math.min(Math.ceil((e.maxVitality * enemyStats(e).regen) / 100), e.maxVitality - e.hp);
+    if (!regen) continue;
+    e.hp += regen;
+    log(`${e.name} regenerates ${regen} Vitality.`, "buff");
+    endFx.hits[e.uid] = { text: `+${regen}`, heal: true };
+  }
   const tick = (list, owner) => {
     for (const s of list) {
       s.rounds -= 1;
@@ -210,7 +249,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   return frames;
 }
 
-function enemyAttack(turn, cls, enemy, move, fx, rng) {
+function enemyAttack(turn, cls, enemy, move, fx, rng, hurtEnemy) {
   const { run, log } = turn;
   const c = run.combat;
   const fixed = move.fixedDamage !== undefined;
@@ -222,8 +261,20 @@ function enemyAttack(turn, cls, enemy, move, fx, rng) {
     ({ damage, isCrit, isDouble } = rollAttack(Math.max(0, es.attack + (move.attackMod ?? 0)), es.crit, rng));
   }
 
+  // What the attack leaves behind: the move's own debuff, plus anything the attacker primed earlier.
+  const debuffs = move.debuff ? [{ id: move.debuff, mods: move.debuffMods }] : [];
+  const claws = statusTotal(enemy.statuses, "claws");
+  if (claws) {
+    debuffs.push({ id: "plagued", mods: { plagued: claws } });
+    enemy.statuses = enemy.statuses.filter((s) => !STATUSES[s.id].mods.claws);
+  }
+  if (move.selfStatus) {
+    applyStatus(run, enemy.statuses, move.selfStatus, false);
+    log(`${enemy.name} gains ${STATUSES[move.selfStatus].name}: ${describeMods(STATUSES[move.selfStatus].mods)}.`, "buff");
+  }
+
   const shield = fixed ? 0 : turn.stats.shield;
-  const threatens = damageThrough(damage, c.statuses, shield) > 0 || Boolean(move.debuff && !isImmune(run));
+  const threatens = damageThrough(damage, c.statuses, shield) > 0 || (debuffs.length > 0 && !isImmune(run));
   const defence = cls.defend?.(turn, { threatens });
   if (defence?.block) {
     fx.hits.player = { text: "Block" };
@@ -242,19 +293,23 @@ function enemyAttack(turn, cls, enemy, move, fx, rng) {
     log(`${RELICS[sash].name} absorbs the fatal blow and crumbles!`, "good");
   }
 
-  if (move.debuff && run.hp > 0 && isImmune(run)) log(`${run.name} is immune to ${STATUSES[move.debuff].name}.`, "good");
-  else if (move.debuff && run.hp > 0) {
-    applyStatus(run, c.statuses, move.debuff, false, move.debuffMods);
-    log(`${run.name} is hit by ${STATUSES[move.debuff].name}: ${describeMods(move.debuffMods ?? STATUSES[move.debuff].mods)}.`, "bad");
+  for (const { id, mods } of run.hp > 0 ? debuffs : []) {
+    if (isImmune(run)) log(`${run.name} is immune to ${STATUSES[id].name}.`, "good");
+    else {
+      applyStatus(run, c.statuses, id, false, mods);
+      log(`${run.name} is hit by ${STATUSES[id].name}: ${describeMods(mods ?? STATUSES[id].mods)}.`, "bad");
+    }
   }
   if (reflected) {
-    enemy.hp = Math.max(0, enemy.hp - reflected);
-    fx.hits[enemy.uid] = { text: `-${reflected}` };
-    log(`${run.name} reflects ${reflected} damage back at ${enemy.name}.`, "player");
+    if (hurtEnemy(enemy, reflected, fx)) {
+      fx.hits[enemy.uid] = { text: `-${reflected}` };
+      log(`${run.name} reflects ${reflected} damage back at ${enemy.name}.`, "player");
+    }
   }
   if (defence?.returnDamage) {
-    enemy.hp = Math.max(0, enemy.hp - defence.returnDamage);
-    fx.hits[enemy.uid] = { text: `-${defence.returnDamage + reflected}` };
-    log(defence.message(enemy.name), "player");
+    if (hurtEnemy(enemy, defence.returnDamage, fx)) {
+      fx.hits[enemy.uid] = { text: `-${defence.returnDamage + reflected}` };
+      log(defence.message(enemy.name), "player");
+    }
   }
 }

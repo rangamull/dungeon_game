@@ -4,7 +4,7 @@ import { CLASSES, ENEMIES, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
-import { addBuff, beginBossFight, chooseRelic, completeEvent, createRun, createTier2Run, descend, drinkPotion, enterDoor, grantRelic, proceed, takeRelic } from "../src/game/run.js";
+import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, takeRelic } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
 
 const never = () => 0.999; // no crits; picks the last option
@@ -159,8 +159,8 @@ test("a full run reaches the boss and Demo Complete", () => {
     else run = proceed(run);
   }
   assert.equal(run.screen, "victory");
-  assert.equal(run.levelsCleared, 14);
-  assert.equal(run.acquired.filter((id) => ["bloodySash", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 2);
+  assert.equal(run.levelsCleared, 21);
+  assert.equal(run.acquired.filter((id) => ["bloodySash", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 3);
 });
 
 test("a new tier fully heals, drops temporary buffs and keeps relics", () => {
@@ -178,7 +178,7 @@ test("a new tier fully heals, drops temporary buffs and keeps relics", () => {
 test("Tier 2 fights have the right line-ups", () => {
   const groups = new Set();
   for (let i = 0; i < 100; i++) {
-    const run = createTier2Run("T", "spearman");
+    const run = createTierRun("T", "spearman", 2);
     groups.add(run.combat.enemies.map((e) => e.type).join("+"));
     run.screen = "doorways";
     run.level = 6;
@@ -587,4 +587,57 @@ test("health bar forecast: status damage first, then regen up to the maximum", (
   assert.deepEqual(forecastVitality({ hp: 19, maxVitality: 20, statuses: sick, shield: 0, regen: 50 }), { damage: 6, heal: 7 });
   assert.deepEqual(forecastVitality({ hp: 4, maxVitality: 20, statuses: sick, shield: 0, regen: 50 }), { damage: 4, heal: 0 });
   assert.deepEqual(forecastVitality({ hp: 15, maxVitality: 20, statuses: [...sick, { id: "barrier", rounds: 2 }], shield: 0 }), { damage: 3, heal: 0 });
+});
+
+const lavaFight = (enemy) => {
+  const run = createTierRun("T", "spearman", 3);
+  run.combat.type = "boss";
+  run.combat.enemies = [createEnemy(enemy, "boss")];
+  return run;
+};
+
+test("the Fire Dragon summons its Fire Elemental once, at half Vitality", () => {
+  const run = lavaFight("fireDragon");
+  const dragon = run.combat.enemies[0];
+  assert.ok(!validActions(dragon, run).includes("summonElemental"));
+  dragon.hp = Math.floor(dragon.maxVitality / 2);
+  assert.equal(planEnemyTurns(run, never)[0].action, "summonElemental");
+  const next = last(resolveRound(run, "prepare", null, never));
+  assert.equal(next.combat.enemies[1].name, "Fire Elemental");
+  next.combat.enemies = [next.combat.enemies[0]]; // even once the elemental has fallen
+  assert.ok(!validActions(next.combat.enemies[0], next).includes("summonElemental"));
+});
+
+test("Deadly Claws puts Plague on the next attack only", () => {
+  const run = lavaFight("fireDragon");
+  run.combat.enemies[0].statuses = [{ id: "deadlyClaws", rounds: 99 }];
+  run.combat.enemies[0].shield = 0;
+  run.hp = 200;
+  const next = last(resolveRound(run, "prepare", null, never));
+  assert.ok(next.combat.statuses.some((s) => s.id === "plagued"));
+  assert.ok(!next.combat.enemies[0].statuses.some((s) => s.id === "deadlyClaws"));
+});
+
+test("an enemy Barrier stops a cloud's damage and its Plague", () => {
+  const run = createTierRun("T", "oldcoot", 3);
+  run.combat.enemies = [createEnemy("fireSpirit", "spirit")];
+  run.combat.enemies[0].statuses = [{ id: "barrier", rounds: 3 }];
+  const next = last(resolveRound(run, "toxicCloud", null, never));
+  assert.equal(next.combat.enemies[0].hp, run.combat.enemies[0].hp);
+  assert.ok(!next.combat.enemies[0].statuses.some((s) => s.id === "plagued" || s.id === "barrier"));
+});
+
+test("a Flame Rite with no ally left makes the caster flinch", () => {
+  const run = createTierRun("T", "spearman", 3);
+  run.combat.enemies = [createEnemy("fireSpirit", "spirit"), createEnemy("flamePixie", "pixie")];
+  run.combat.enemies[0].hp = 10;
+  run.combat.enemies[1].hp = 1;
+  run.combat.enemies[1].shield = 0;
+  // Make the Rite the only choice, then kill its target before it is cast.
+  run.combat.enemies[0].statuses = [{ id: "barrier", rounds: 3 }];
+  assert.equal(planEnemyTurns(run, never)[0].action, "flameRite");
+  const next = last(resolveRound(run, "lunge", "pixie", never));
+  assert.equal(next.combat.enemies.length, 1);
+  assert.equal(next.combat.enemies[0].hp, 10);
+  assert.ok(next.combat.enemies[0].statuses.some((s) => s.id === "flinch"));
 });

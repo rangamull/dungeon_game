@@ -135,7 +135,7 @@ export function EndScreen({ run, onHome }) {
   return (
     <main className={`screen end ${won ? "won" : "lost"}`}>
       <h1>{won ? "Demo Complete!" : "Dead End"}</h1>
-      <p>{won ? `${run.name} has conquered the Reef.` : `${run.name} was slain by ${run.killedBy}.`}</p>
+      <p>{won ? `${run.name} has conquered the Caldera.` : `${run.name} was slain by ${run.killedBy}.`}</p>
       <p>
         Levels cleared: {run.levelsCleared} / {RULES.finalLevel * RULES.finalTier}
       </p>

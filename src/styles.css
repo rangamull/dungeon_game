@@ -202,6 +202,48 @@ body[data-tier="2"] {
     left bottom 32px / 270px 180px repeat-x fixed,
     linear-gradient(#0d3352, #1d6f92) fixed;
 }
+/* The Caldera: a smoke-red sky, black peaks and a lake of lava, with a rock under every fighter. */
+.tier-3 .arena {
+  padding-bottom: 36px;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2016%22%20shape-rendering=%22crispEdges%22%3E%3Crect%20x=%220%22%20y=%220%22%20width=%2240%22%20height=%2216%22%20fill=%22%23d9480f%22/%3E%3Crect%20x=%220%22%20y=%222%22%20width=%2210%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%224%22%20y=%223%22%20width=%228%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%2222%22%20y=%225%22%20width=%2212%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2226%22%20y=%226%22%20width=%226%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%2210%22%20y=%229%22%20width=%229%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2213%22%20y=%2210%22%20width=%224%22%20height=%221%22%20fill=%22%23ffe066%22/%3E%3Crect%20x=%2230%22%20y=%2212%22%20width=%2210%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2233%22%20y=%2213%22%20width=%225%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%222%22%20y=%2213%22%20width=%227%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2217%22%20y=%222%22%20width=%226%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2236%22%20y=%228%22%20width=%224%22%20height=%222%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2220%22%20y=%2214%22%20width=%226%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3C/svg%3E")
+    left bottom / 200px 80px repeat-x,
+    linear-gradient(
+      transparent calc(100% - 84px),
+      #ffc53d calc(100% - 84px) calc(100% - 80px),
+      transparent calc(100% - 80px)
+    ),
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2060%2030%22%20shape-rendering=%22crispEdges%22%3E%3Crect%20x=%2212%22%20y=%220%22%20width=%224%22%20height=%224%22%20fill=%22%233a1d17%22/%3E%3Crect%20x=%2210%22%20y=%224%22%20width=%228%22%20height=%224%22%20fill=%22%233a1d17%22/%3E%3Crect%20x=%228%22%20y=%228%22%20width=%2212%22%20height=%226%22%20fill=%22%233a1d17%22/%3E%3Crect%20x=%224%22%20y=%2214%22%20width=%2220%22%20height=%228%22%20fill=%22%233a1d17%22/%3E%3Crect%20x=%220%22%20y=%2222%22%20width=%2230%22%20height=%228%22%20fill=%22%233a1d17%22/%3E%3Crect%20x=%2213%22%20y=%220%22%20width=%222%22%20height=%222%22%20fill=%22%23ff8c2b%22/%3E%3Crect%20x=%2214%22%20y=%222%22%20width=%221%22%20height=%226%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2242%22%20y=%228%22%20width=%224%22%20height=%224%22%20fill=%22%234a241b%22/%3E%3Crect%20x=%2238%22%20y=%2212%22%20width=%2212%22%20height=%226%22%20fill=%22%234a241b%22/%3E%3Crect%20x=%2234%22%20y=%2218%22%20width=%2220%22%20height=%226%22%20fill=%22%234a241b%22/%3E%3Crect%20x=%2228%22%20y=%2224%22%20width=%2232%22%20height=%226%22%20fill=%22%234a241b%22/%3E%3C/svg%3E")
+    left bottom 80px / 360px 180px repeat-x,
+    linear-gradient(#2a0f0d, #7a1f12 45%, #e8741c);
+}
+.tier-3 .footing {
+  position: relative;
+  margin-bottom: 14px;
+}
+.tier-3 .footing .sprite {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+.tier-3 .footing::after {
+  content: "";
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: -16px;
+  height: 26px;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2020%208%22%20shape-rendering=%22crispEdges%22%20preserveAspectRatio=%22none%22%3E%3Crect%20x=%223%22%20y=%220%22%20width=%2214%22%20height=%221%22%20fill=%22%23c49a72%22/%3E%3Crect%20x=%221%22%20y=%221%22%20width=%2218%22%20height=%221%22%20fill=%22%23a97c58%22/%3E%3Crect%20x=%220%22%20y=%222%22%20width=%2220%22%20height=%222%22%20fill=%22%237d5640%22/%3E%3Crect%20x=%221%22%20y=%224%22%20width=%2218%22%20height=%222%22%20fill=%22%235e3f31%22/%3E%3Crect%20x=%223%22%20y=%226%22%20width=%2214%22%20height=%221%22%20fill=%22%2343291f%22/%3E%3Crect%20x=%226%22%20y=%227%22%20width=%228%22%20height=%221%22%20fill=%22%232e1a14%22/%3E%3Crect%20x=%225%22%20y=%222%22%20width=%223%22%20height=%221%22%20fill=%22%23a97c58%22/%3E%3Crect%20x=%2213%22%20y=%223%22%20width=%224%22%20height=%221%22%20fill=%22%235e3f31%22/%3E%3Crect%20x=%228%22%20y=%224%22%20width=%222%22%20height=%221%22%20fill=%22%2343291f%22/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+body[data-tier="3"] {
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2016%22%20shape-rendering=%22crispEdges%22%3E%3Crect%20x=%220%22%20y=%220%22%20width=%2240%22%20height=%2216%22%20fill=%22%23d9480f%22/%3E%3Crect%20x=%220%22%20y=%222%22%20width=%2210%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%224%22%20y=%223%22%20width=%228%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%2222%22%20y=%225%22%20width=%2212%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2226%22%20y=%226%22%20width=%226%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%2210%22%20y=%229%22%20width=%229%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2213%22%20y=%2210%22%20width=%224%22%20height=%221%22%20fill=%22%23ffe066%22/%3E%3Crect%20x=%2230%22%20y=%2212%22%20width=%2210%22%20height=%222%22%20fill=%22%23f76b15%22/%3E%3Crect%20x=%2233%22%20y=%2213%22%20width=%225%22%20height=%221%22%20fill=%22%23ffc53d%22/%3E%3Crect%20x=%222%22%20y=%2213%22%20width=%227%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2217%22%20y=%222%22%20width=%226%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2236%22%20y=%228%22%20width=%224%22%20height=%222%22%20fill=%22%23a92e0a%22/%3E%3Crect%20x=%2220%22%20y=%2214%22%20width=%226%22%20height=%221%22%20fill=%22%23a92e0a%22/%3E%3C/svg%3E")
+    left bottom / 200px 80px repeat-x fixed,
+    linear-gradient(#1c0d0b, #4a1a10 60%, #7a2e12) fixed;
+}
+
 .foes {
   display: flex;
   justify-content: flex-end;
@@ -463,6 +505,9 @@ body[data-tier="2"] {
 }
 .boss-intro.tier-2 {
   color: #5fe3ff;
+}
+.boss-intro.tier-3 {
+  color: #ffb02e;
 }
 .boss-intro h1 {
   color: inherit;

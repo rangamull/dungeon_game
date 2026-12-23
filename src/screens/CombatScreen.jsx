@@ -75,7 +75,9 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
       <section className="arena">
         <div className={`fighter ${fx.actor === "player" ? "acting-right" : ""}`}>
           {float("player")}
-          <Sprite name={CLASSES[shown.classId].sprite} size={120} />
+          <span className="footing">
+            <Sprite name={CLASSES[shown.classId].sprite} size={120} />
+          </span>
           <b>{shown.name}</b>
           <HpBar hp={shown.hp} max={stats.maxVitality} {...forecast({ hp: shown.hp, maxVitality: stats.maxVitality, statuses: c.statuses, shield: stats.shield, regen: stats.regen })} />
           <Statuses statuses={c.statuses} buffs={shown.buffs} />
@@ -89,9 +91,11 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
               <div key={e.uid} className={`fighter foe ${fx.actor === e.uid ? "acting-left" : ""} ${targeting ? "targetable" : ""}`}>
                 {float(e.uid)}
                 <button type="button" className="target" disabled={!targeting || busy} onClick={() => act(targeting, e.uid)} data-enemy={e.uid}>
-                  <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
+                  <span className="footing">
+                    <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
+                  </span>
                   <b>{e.name}</b>
-                  <HpBar hp={e.hp} max={e.maxVitality} {...forecast({ hp: e.hp, maxVitality: e.maxVitality, statuses: e.statuses, shield: es.shield })} />
+                  <HpBar hp={e.hp} max={e.maxVitality} {...forecast({ hp: e.hp, maxVitality: e.maxVitality, statuses: e.statuses, shield: es.shield, regen: es.regen })} />
                   <small>
                     Shield {es.shield} · Atk {es.attack} · Crit {es.crit}%
                   </small>

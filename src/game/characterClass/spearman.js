@@ -6,7 +6,7 @@
 //                                 or { reduction, returnDamage, note, message(enemyName) }
 //   absorb?(turn, source)         called before non-attack damage; return true to prevent it
 //   endRound?(turn)  called after every enemy has acted
-// `turn` is { run, stats, state, log, strike(enemy, attack, actionName), afflict(enemy, id, strength), addStatus(id, extraMods) }.
+// `turn` is { run, stats, state, log, strike(enemy, attack, actionName, { hasEffect }) → false if a Barrier blocked it, afflict(enemy, id, strength), addStatus(id, extraMods) }.
 // `state` is scratch space that is emptied at the start of each round.
 
 import { STATUSES } from "../../data/config.js";

@@ -43,9 +43,9 @@ export function Statuses({ statuses, buffs = [] }) {
       return {
         key: `status-${s.id}`,
         kind: def.buff ? "buff" : "debuff",
-        label: `${def.icon} ${def.name}${def.mods.flinch ? "" : ` ${s.rounds}`}`,
+        label: `${def.icon} ${def.name}${def.mods.flinch || def.untilUsed ? "" : ` ${s.rounds}`}`,
         title: def.name,
-        text: `${def.desc} Effect: ${describeMods(statusMods(s))}.${def.mods.flinch ? "" : ` ${plural(s.rounds, "round")} left.`}`,
+        text: `${def.desc} Effect: ${describeMods(statusMods(s))}.${def.mods.flinch || def.untilUsed ? "" : ` ${plural(s.rounds, "round")} left.`}`,
       };
     }),
     ...buffs.map((b) => ({

@@ -16,7 +16,7 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
   return (
     <main className="screen title">
       <h1>Verdant Depths</h1>
-      <p className="muted">Demo · Tiers 1–2</p>
+      <p className="muted">Demo · Tiers 1–3</p>
       <form
         className="panel"
         onSubmit={(e) => {
@@ -46,9 +46,13 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
         </button>
       )}
       {onDevStart && (
-        <button type="button" onClick={() => onDevStart(name.trim() || "Dev", classId ?? "spearman")}>
-          Dev: start at Tier 2
-        </button>
+        <div className="row">
+          {[2, 3].map((tier) => (
+            <button type="button" key={tier} onClick={() => onDevStart(name.trim() || "Dev", classId ?? "spearman", tier)}>
+              Dev: start at Tier {tier}
+            </button>
+          ))}
+        </div>
       )}
     </main>
   );

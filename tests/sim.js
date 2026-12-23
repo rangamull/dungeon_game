@@ -3,6 +3,7 @@
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { RULES } from "../src/data/config.js";
 import { playRun } from "./bot.js";
 
 if (isMainThread) await report();
@@ -36,15 +37,22 @@ async function report() {
 
   const percent = (part, whole) => (whole ? `${((100 * part) / whole).toFixed(1)}%` : "n/a");
   const wins = results.filter((r) => r.won).length;
-  const tier1 = results.filter((r) => r.clearedTier1).length;
   const bosses = results.filter((r) => r.finalBoss);
   const average = (key) => (bosses.reduce((sum, r) => sum + r.finalBoss[key], 0) / bosses.length).toFixed(1);
   const margin = (196 * Math.sqrt(((wins / runs) * (1 - wins / runs)) / runs)).toFixed(1);
 
   console.log(`${values.class}: ${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
   console.log(`Full-run wins:            ${percent(wins, runs)} (±${margin})`);
-  console.log(`Tier 1 cleared:           ${percent(tier1, runs)}`);
-  console.log(`Tier 2 cleared once in:   ${percent(wins, tier1)}`);
+  for (let tier = 1; tier <= RULES.finalTier; tier++) {
+    const reached = results.filter((r) => r.tiersCleared >= tier - 1).length;
+    const cleared = results.filter((r) => r.tiersCleared >= tier).length;
+    console.log(`Tier ${tier} cleared once in:   ${percent(cleared, reached)}`);
+    const arrivals = results.flatMap((r) => r.entered[tier] ?? []);
+    if (arrivals.length) {
+      const mean = (key) => (arrivals.reduce((sum, a) => sum + a[key], 0) / arrivals.length).toFixed(1);
+      console.log(`  arriving at:            level ${mean("level")}, ${mean("maxVitality")} Vitality, ${mean("shield")} Shield, ${mean("attack")} Attack, ${mean("crit")}% Crit`);
+    }
+  }
   console.log(`Final boss won once met:  ${percent(wins, bosses.length)}`);
   if (bosses.length) console.log(`Average at final boss:    level ${average("level")}, ${average("maxVitality")} Vitality, ${average("shield")} Shield, ${average("attack")} Attack, ${average("crit")}% Crit`);
 

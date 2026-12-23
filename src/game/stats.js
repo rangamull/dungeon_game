@@ -31,6 +31,7 @@ const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", cr
 const EFFECTS = {
   susceptible: (v) => `+${v} damage from attacks`,
   barrier: () => "blocks the next damage",
+  claws: (v) => `next attack inflicts Plagued ${v}`,
   flinch: () => "misses the next turn",
   reflect: (v) => `reflects up to ${v} damage`,
   plagued: (v) => `${v} damage each turn`,

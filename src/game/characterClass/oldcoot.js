@@ -36,8 +36,8 @@ export default {
       hint: (stats) => `${regenPower(stats)} damage to each, Plagued ${CLOUD_PLAGUE}`,
       use(turn, targets) {
         for (const enemy of targets) {
-          turn.strike(enemy, regenPower(turn.stats), this.name);
-          if (enemy.hp > 0) turn.afflict(enemy, "plagued", CLOUD_PLAGUE);
+          const landed = turn.strike(enemy, regenPower(turn.stats), this.name, { hasEffect: true });
+          if (landed && enemy.hp > 0) turn.afflict(enemy, "plagued", CLOUD_PLAGUE);
         }
       },
     },

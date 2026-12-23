@@ -1,10 +1,10 @@
-# Verdant Depths — demo (Tiers 1–2)
+# Verdant Depths — demo (Tiers 1–3)
 
 Turn-based dungeon-crawler roguelike in React. No backend; the run is saved in `localStorage`.
 
 ```bash
 npm install
-npm run dev     # play (the title screen also has a "start at Tier 2" shortcut)
+npm run dev     # play (the title screen also has a "start at Tier 2 / Tier 3" shortcuts)
 npm test        # rules tests
 npm run sim     # balance simulation; see tests/bot.js for how the bot plays
 npm run build   # static site in dist/
@@ -53,6 +53,14 @@ A magic user. Fireball hits one enemy; Toxic Cloud hits all for a fifth of Regen
 ## Tier 1 bosses
 
 The boss is picked at random: the Infected Treant or the Swarm of Ivy. The Ivy uses Grapple (1 damage, Itchy 3), Toxic Shot (1 damage, Plagued 3), Barkskin and Whomp. Its Vitality, Shield, Attack and Crit copy the Treant's.
+
+## Tier 3: the Caldera
+
+The last tier, on lava. Fights: 2 Flame Pixies and a Rock Golem, 2 Rock Golems, or a Fire Spirit. Each has a mutant version. The boss is the Fire Dragon.
+
+- Flame Pixies only support: War Cry, Flame Boost (+2 Attack, +2 Shield on an ally) and Life Spark (heals an ally). Rock Golems use Whomp, Clamp Shut and Sharpen.
+- The Fire Spirit uses Fireball, Barrier (blocks the next damage and what comes with it), Summon Flame Pixie and Flame Rite (consumes an ally to heal fully; only chosen at 60% Vitality or lower). If every ally has fallen by the time the Rite is cast, the Fire Spirit flinches and loses its next turn.
+- The Fire Dragon uses Fire Breath (attacks and gains +10% Regen for 2 rounds), Whomp and Deadly Claws (its next attack also inflicts Plagued 4). The first time it starts a round at half Vitality or lower it summons a Fire Elemental, a sturdier Flame Pixie, once per fight.
 
 ## Tier 2: the Reef
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { beginBossFight, chooseRelic, createRun, createTier2Run, descend, drinkPotion, enterDoor, proceed, takeRelic } from "./game/run.js";
+import { beginBossFight, chooseRelic, createRun, createTierRun, descend, drinkPotion, enterDoor, proceed, takeRelic } from "./game/run.js";
 import CombatScreen from "./screens/CombatScreen.jsx";
 import { BossIntroScreen, DoorScreen, EndScreen, RewardScreen, RoomScreen, TierScreen } from "./screens/OtherScreens.jsx";
 import TitleScreen from "./screens/TitleScreen.jsx";
@@ -44,8 +44,8 @@ export default function App() {
         }}
         onDevStart={
           import.meta.env.DEV
-            ? (name, classId) => {
-                setSaved(createTier2Run(name, classId));
+            ? (name, classId, tier) => {
+                setSaved(createTierRun(name, classId, tier));
                 setPlaying(true);
               }
             : null

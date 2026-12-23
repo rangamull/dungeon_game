@@ -7,7 +7,7 @@ export const RULES = {
   doubleCritMultiplier: 2,
   relicChoiceCount: 2, // Major Relics offered after a boss
   finalLevel: 7, // levels per tier
-  finalTier: 2,
+  finalTier: 3,
   maxEnemies: 3, // a summon needs a free slot
   enemyCritCap: 15, // base crit limit for enemies without critSpecialist
   levelUpHeal: 0.25, // share of Max Vitality, rounded up
@@ -22,7 +22,7 @@ export const POINT_VALUES = {
   maxVitality: 3,
   shield: 1,
   attack: 1,
-  crit: 2,
+  crit: 3,
   regen: 5,
 };
 
@@ -41,7 +41,7 @@ export const CLASSES = {
     name: "Ol' Coot",
     blurb: "An aging fellow who casts powerful spells from their tome",
     sprite: "wizard",
-    base: { maxVitality: 10, shield: 0, attack: 8, crit: 10, regen: 10 },
+    base: { maxVitality: 11, shield: 0, attack: 8, crit: 10, regen: 10 },
     points: { maxVitality: 1, shield: 0, attack: 3, crit: 1, regen: 1 },
     actions: ["fireball", "toxicCloud", "barrier", "rejuvenate"],
   },
@@ -110,7 +110,7 @@ export const STATUSES = {
   },
   clamped: {
     name: "Clamp Shut",
-    desc: "Shell shut tight, blocking much more of each hit.",
+    desc: "Shut tight, blocking much more of each hit.",
     icon: "🛡",
     buff: true,
     mods: { shield: 5 },
@@ -179,6 +179,40 @@ export const STATUSES = {
     buff: true,
     mods: { regen: 10 },
     rounds: 3,
+  },
+  flameboost: {
+    name: "Flame Boost",
+    desc: "Wreathed in flame: hits harder and blocks more.",
+    icon: "♨",
+    buff: true,
+    mods: { attack: 2, shield: 2 },
+    rounds: 3,
+  },
+  sharpen: {
+    name: "Sharpen",
+    desc: "Edges honed: hits harder and crits more often.",
+    icon: "⚒",
+    buff: true,
+    mods: { attack: 3, crit: 20 },
+    rounds: 3,
+  },
+  emberhide: {
+    name: "Ember Hide",
+    desc: "Warmed by its own flames, wounds close over.",
+    icon: "✚",
+    buff: true,
+    mods: { regen: 10 },
+    rounds: 2,
+  },
+  // untilUsed: stays until the holder's next attack, so no round count is shown.
+  deadlyClaws: {
+    name: "Deadly Claws",
+    desc: "Claws dripping with venom.",
+    icon: "✦",
+    buff: true,
+    mods: { claws: 4 },
+    rounds: 99,
+    untilUsed: true,
   },
   flinch: {
     name: "Flinch",
@@ -266,6 +300,21 @@ export const ENEMY_ACTIONS = {
   chomp: { name: "Chomp", type: "attack" },
   chumBucket: { name: "Chum Bucket", type: "teamBuff", status: "chum", all: true }, // all: every ally at once
   wiggle: { name: "Wiggle Wiggle", type: "summon", summon: "jellyfish" },
+
+  // Tier 3. allyOnly: cannot target the user.
+  // sacrifice: destroys an ally to restore all Vitality, only once Vitality is down to maxHpShare.
+  flameBoost: { name: "Flame Boost", type: "allyBuff", status: "flameboost" },
+  lifeSpark: { name: "Life Spark", type: "teamHeal", heal: 8, allyOnly: true },
+  sharpen: { name: "Sharpen", type: "selfBuff", status: "sharpen" },
+  fireball: { name: "Fireball", type: "attack", attackMod: 2 },
+  barrier: { name: "Barrier", type: "selfBuff", status: "barrier" },
+  summonPixie: { name: "Summon Flame Pixie", type: "summon", summon: "flamePixie" },
+  flameRite: { name: "Flame Rite", type: "sacrifice", maxHpShare: 0.6 },
+  // selfStatus: a buff the attacker gains as it attacks. primes: the debuff its next attack will carry.
+  fireBreath: { name: "Fire Breath", type: "attack", selfStatus: "emberhide" },
+  deadlyClaws: { name: "Deadly Claws", type: "selfBuff", status: "deadlyClaws", primes: "plagued" },
+  // once: one use per fight, taken as soon as Vitality is down to maxHpShare.
+  summonElemental: { name: "Summon Fire Elemental", type: "summon", summon: "fireElemental", once: true, maxHpShare: 0.5 },
 };
 
 export const ENEMIES = {
@@ -392,6 +441,57 @@ Object.assign(ENEMIES, {
   },
 });
 
+// Tier 3 (the Caldera). Sized for a level 4 character.
+Object.assign(ENEMIES, {
+  flamePixie: {
+    name: "Flame Pixie",
+    sprite: "flamePixie",
+    maxVitality: 20,
+    shield: 0,
+    attack: 10,
+    crit: 0,
+    actions: ["warCry", "flameBoost", "lifeSpark"],
+  },
+  rockGolem: {
+    name: "Rock Golem",
+    sprite: "rockGolem",
+    maxVitality: 41,
+    shield: 5,
+    attack: 12,
+    crit: 10,
+    actions: ["whomp", "clamp", "sharpen"],
+  },
+  fireSpirit: {
+    name: "Fire Spirit",
+    sprite: "fireSpirit",
+    maxVitality: 50,
+    shield: 2,
+    attack: 12,
+    crit: 10,
+    actions: ["fireball", "barrier", "summonPixie", "flameRite"],
+  },
+  // A Flame Pixie with more Vitality. Only the Fire Dragon summons it.
+  fireElemental: {
+    name: "Fire Elemental",
+    sprite: "flamePixie",
+    maxVitality: 40,
+    shield: 2,
+    attack: 10,
+    crit: 12,
+    actions: ["warCry", "flameBoost", "lifeSpark"],
+  },
+  fireDragon: {
+    name: "Fire Dragon",
+    sprite: "fireDragon",
+    boss: true,
+    maxVitality: 120,
+    shield: 6,
+    attack: 17,
+    crit: 15,
+    actions: ["fireBreath", "whomp", "deadlyClaws", "summonElemental"],
+  },
+});
+
 // Mutants are +30% on every stat, rounded down.
 const mutate = (id) => {
   const base = ENEMIES[id];
@@ -409,6 +509,7 @@ const mutate = (id) => {
   return key;
 };
 const [mutantJelly, mutantClam, mutantDiver] = ["jellyfish", "clam", "diver"].map(mutate);
+const [mutantPixie, mutantGolem, mutantSpirit] = ["flamePixie", "rockGolem", "fireSpirit"].map(mutate);
 
 export const TIERS = {
   1: {
@@ -428,6 +529,12 @@ export const TIERS = {
       [mutantClam, mutantDiver],
     ],
     boss: [["merman", "mermaid"], ["orca"]],
+  },
+  3: {
+    name: "The Caldera",
+    standard: [["flamePixie", "flamePixie", "rockGolem"], ["fireSpirit"]],
+    mutant: [[mutantPixie, mutantPixie, mutantGolem], [mutantGolem], [mutantSpirit]],
+    boss: [["fireDragon"]],
   },
 };
 

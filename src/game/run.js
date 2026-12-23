@@ -177,11 +177,12 @@ export function descend(prev, rng = Math.random) {
   return run;
 }
 
-// Development shortcut: a run that has just cleared Tier 1 with typical rewards.
-export function createTier2Run(name, classId, rng = Math.random) {
+// Development shortcut: a run that has just cleared the tier before, with typical rewards.
+export function createTierRun(name, classId, tier, rng = Math.random) {
   const run = createRun(name, classId, rng);
-  Object.assign(run, { screen: "tierclear", level: RULES.finalLevel, levelsCleared: RULES.finalLevel, charLevel: 3 });
-  grantRelic(run, randomRelic(run, "major", rng));
+  const levels = (tier - 1) * RULES.finalLevel;
+  Object.assign(run, { screen: "tierclear", tier: tier - 1, level: RULES.finalLevel, levelsCleared: levels, charLevel: tier + 1 });
+  for (let boss = 1; boss < tier; boss++) grantRelic(run, randomRelic(run, "major", rng));
   return descend(run, rng);
 }
 
