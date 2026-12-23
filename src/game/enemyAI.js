@@ -27,7 +27,7 @@ export function validActions(enemy, run) {
 
 // True if the attack kills without needing a critical hit.
 function isKillingBlow(enemy, move, run) {
-  if (move.type !== "attack") return false;
+  if (move.type !== "attack" || hasStatus(run.combat.statuses, "barrier")) return false;
   const fixed = move.fixedDamage !== undefined;
   const damage = fixed ? move.fixedDamage : Math.max(0, enemyStats(enemy).attack + (move.attackMod ?? 0));
   const through = damageThrough(damage, run.combat.statuses, fixed ? 0 : playerStats(run).shield);
@@ -49,7 +49,10 @@ export function planEnemyTurns(run, rng) {
     const target = SUPPORT.includes(move.type) ? pick(supportTargets(enemy, move, enemies), rng) : enemy;
 
     if (move.status && move.type !== "teamHeal") for (const t of move.all ? enemies : [target]) applyStatus(expected, t.statuses, move.status, false);
-    if (move.debuff && !isImmune(run)) applyStatus(expected, statuses, move.debuff, false, move.debuffMods);
+    // A raised Barrier will soak up the first attack, debuff and all.
+    const barrier = move.type === "attack" ? statuses.findIndex((s) => s.id === "barrier") : -1;
+    if (barrier >= 0) statuses.splice(barrier, 1);
+    else if (move.debuff && !isImmune(run)) applyStatus(expected, statuses, move.debuff, false, move.debuffMods);
     return { uid: enemy.uid, action, targetUid: target.uid };
   });
 }

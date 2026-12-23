@@ -1,4 +1,4 @@
-// Balance check. Usage: npm run sim -- --runs=1000 --rollouts=16 --seed=1
+// Balance check. Usage: npm run sim -- --runs=1000 --rollouts=16 --seed=1 --class=oldcoot
 // The same seed and code give the same result. Compare changes using the same settings.
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
@@ -6,16 +6,16 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { playRun } from "./bot.js";
 
 if (isMainThread) await report();
-else parentPort.postMessage(workerData.seeds.map((seed) => playRun(seed, workerData.rollouts)));
+else parentPort.postMessage(workerData.seeds.map((seed) => playRun(seed, workerData.rollouts, workerData.classId)));
 
-async function simulate(seeds, rollouts) {
+async function simulate(seeds, rollouts, classId) {
   const count = Math.min(seeds.length, Math.max(1, availableParallelism() - 1));
   const batches = Array.from({ length: count }, (_, w) => seeds.filter((_, i) => i % count === w));
   const results = await Promise.all(
     batches.map(
       (batch) =>
         new Promise((resolve, reject) => {
-          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds: batch, rollouts } });
+          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds: batch, rollouts, classId } });
           worker.once("message", resolve);
           worker.once("error", reject);
         }),
@@ -25,12 +25,13 @@ async function simulate(seeds, rollouts) {
 }
 
 async function report() {
-  const { values } = parseArgs({ options: { runs: { type: "string", default: "1000" }, rollouts: { type: "string", default: "16" }, seed: { type: "string", default: "1" } } });
+  const { values } = parseArgs({ options: { runs: { type: "string", default: "1000" }, rollouts: { type: "string", default: "16" }, seed: { type: "string", default: "1" }, class: { type: "string", default: "spearman" } } });
   const runs = Number(values.runs);
   const seed = Number(values.seed);
   const results = await simulate(
     Array.from({ length: runs }, (_, i) => seed * 1_000_000 + i),
     Number(values.rollouts),
+    values.class,
   );
 
   const percent = (part, whole) => (whole ? `${((100 * part) / whole).toFixed(1)}%` : "n/a");
@@ -40,7 +41,7 @@ async function report() {
   const average = (key) => (bosses.reduce((sum, r) => sum + r.finalBoss[key], 0) / bosses.length).toFixed(1);
   const margin = (196 * Math.sqrt(((wins / runs) * (1 - wins / runs)) / runs)).toFixed(1);
 
-  console.log(`${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
+  console.log(`${values.class}: ${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
   console.log(`Full-run wins:            ${percent(wins, runs)} (±${margin})`);
   console.log(`Tier 1 cleared:           ${percent(tier1, runs)}`);
   console.log(`Tier 2 cleared once in:   ${percent(wins, tier1)}`);

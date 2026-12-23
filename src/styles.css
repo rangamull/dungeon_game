@@ -298,7 +298,19 @@ body[data-tier="2"] {
   background: #4cb04a;
   transition: width 0.3s;
 }
-.hpbar span {
+.hploss,
+.hpgain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.hploss {
+  background: #e8c233;
+}
+.hpgain {
+  background: #3f8fe0;
+}
+.hpbar .hptext {
   position: absolute;
   inset: 0;
   font-size: 12px;

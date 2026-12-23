@@ -30,6 +30,7 @@ const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", cr
 // Mods that are not plain stats are described in words.
 const EFFECTS = {
   susceptible: (v) => `+${v} damage from attacks`,
+  barrier: () => "blocks the next damage",
   flinch: () => "misses the next turn",
   reflect: (v) => `reflects up to ${v} damage`,
   plagued: (v) => `${v} damage each turn`,

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ENEMIES, RULES, STATUSES } from "../src/data/config.js";
+import { CLASSES, ENEMIES, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
-import { rollAttack } from "../src/game/combatRules.js";
+import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
 import { addBuff, beginBossFight, chooseRelic, completeEvent, createRun, createTier2Run, descend, drinkPotion, enterDoor, grantRelic, proceed, takeRelic } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
@@ -515,4 +515,76 @@ test("Phoenix Tear heals fully and removes active buffs but keeps relics", () =>
   assert.equal(end.hp, 18);
   assert.deepEqual(end.buffs, []);
   assert.deepEqual(end.relics, ["monocle"]);
+});
+
+// Coot expectations follow config.js, so retuning its stats does not break them.
+const { maxVitality: cootHp, attack: cootAttack, regen: cootRegen } = CLASSES.oldcoot.base;
+const regenHeal = (bonus = 0) => Math.ceil((cootHp * (cootRegen + bonus)) / 100);
+
+const coot = (enemies, overrides = {}) => {
+  const run = createRun("C", "oldcoot", () => 0);
+  run.combat.enemies = enemies;
+  return Object.assign(run, overrides);
+};
+
+test("Fireball hits one enemy and the round ends with regen", () => {
+  const run = coot([foe("gnome", { attack: 5, shield: 2 })]);
+  const end = last(resolveRound(run, "fireball", "gnome-0", () => 0.5));
+  assert.equal(end.combat.enemies[0].hp, 50 - (cootAttack - 2));
+  assert.equal(end.hp, cootHp - 5 + regenHeal());
+});
+
+test("Toxic Cloud hits all for a fifth of Regen and leaves Plagued 3", () => {
+  const run = coot([foe("gnome", { attack: 0 }), foe("gnome", { n: 1, attack: 0 })]);
+  const end = last(resolveRound(run, "toxicCloud", null, () => 0.5));
+  for (const enemy of end.combat.enemies) {
+    assert.equal(enemy.hp, 50 - 2 - 3); // 2 from the cloud, 3 from the plague at the end of its turn
+    assert.equal(enemy.statuses.find((s) => s.id === "plagued").mods.plagued, 3);
+  }
+});
+
+test("Barrier blocks one attack with its debuff, then is gone", () => {
+  const run = coot([foe("ivy", { attack: 5 }), foe("clam", { attack: 5 })]);
+  const end = last(resolveRound(run, "barrier", null, () => 0)); // ivy opens with Grapple
+  assert.equal(end.combat.statuses.length, 0);
+  assert.equal(end.hp, cootHp - 5 + regenHeal()); // only the clam's hit lands, then regen
+});
+
+test("Barrier soaks up Plague before anything else", () => {
+  const run = coot([foe("gnome", { attack: 4 })]);
+  run.combat.statuses = [{ id: "plagued", rounds: 3 }];
+  const end = last(resolveRound(run, "barrier", null, () => 0.5));
+  assert.equal(end.hp, cootHp - 4 + regenHeal());
+  assert.ok(!end.combat.statuses.some((s) => s.id === "barrier"));
+});
+
+test("Barrier expires after three rounds if nothing hits it", () => {
+  let run = coot([foe("gnome", { attack: 0 })]);
+  run = last(resolveRound(run, "barrier", null, () => 0));
+  for (let i = 0; i < 2; i++) {
+    assert.ok(run.combat.statuses.some((s) => s.id === "barrier"));
+    run = last(resolveRound(run, "fireball", "gnome-0", () => 0));
+  }
+  assert.ok(!run.combat.statuses.some((s) => s.id === "barrier"));
+});
+
+test("Rejuvenate only raises Regen, for three rounds", () => {
+  const run = coot([foe("gnome", { attack: 0 })], { hp: 1 });
+  let next = last(resolveRound(run, "rejuvenate", null, never));
+  assert.equal(next.hp, 1 + regenHeal(10)); // no heal on cast, only the round-end regen
+  assert.equal(playerStats(next).regen, cootRegen + 10);
+  for (let i = 0; i < 2; i++) next = last(resolveRound(next, "fireball", "gnome-0", never));
+  assert.equal(playerStats(next).regen, cootRegen);
+});
+
+test("health bar forecast: status damage first, then regen up to the maximum", () => {
+  const sick = [
+    { id: "plagued", rounds: 3, mods: { plagued: 3 } },
+    { id: "itchy", rounds: 3 },
+  ];
+  assert.deepEqual(forecastVitality({ hp: 15, maxVitality: 20, statuses: sick, shield: 0 }), { damage: 6, heal: 0 });
+  assert.deepEqual(forecastVitality({ hp: 5, maxVitality: 20, statuses: [], shield: 0, regen: 35 }), { damage: 0, heal: 7 });
+  assert.deepEqual(forecastVitality({ hp: 19, maxVitality: 20, statuses: sick, shield: 0, regen: 50 }), { damage: 6, heal: 7 });
+  assert.deepEqual(forecastVitality({ hp: 4, maxVitality: 20, statuses: sick, shield: 0, regen: 50 }), { damage: 4, heal: 0 });
+  assert.deepEqual(forecastVitality({ hp: 15, maxVitality: 20, statuses: [...sick, { id: "barrier", rounds: 2 }], shield: 0 }), { damage: 3, heal: 0 });
 });

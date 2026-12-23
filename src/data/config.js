@@ -36,6 +36,15 @@ export const CLASSES = {
     points: { maxVitality: 2, shield: 1, attack: 2, crit: 3, regen: 0 },
     actions: ["lunge", "sweep", "parry", "prepare"],
   },
+  oldcoot: {
+    id: "oldcoot",
+    name: "Ol' Coot",
+    blurb: "An aging fellow who casts powerful spells from their tome",
+    sprite: "wizard",
+    base: { maxVitality: 10, shield: 0, attack: 8, crit: 10, regen: 10 },
+    points: { maxVitality: 1, shield: 0, attack: 3, crit: 1, regen: 1 },
+    actions: ["fireball", "toxicCloud", "barrier", "rejuvenate"],
+  },
 };
 
 // The `susceptible` mod adds that much to every incoming attack, before Shield and Parry.
@@ -153,6 +162,22 @@ export const STATUSES = {
     icon: "➚",
     buff: true,
     mods: { crit: 75 },
+    rounds: 3,
+  },
+  barrier: {
+    name: "Barrier",
+    desc: "A magic ward that stops the next damage, along with its effects.",
+    icon: "◎",
+    buff: true,
+    mods: { barrier: 1 },
+    rounds: 3,
+  },
+  rejuvenate: {
+    name: "Rejuvenate",
+    desc: "Old bones knit back together faster.",
+    icon: "✚",
+    buff: true,
+    mods: { regen: 10 },
     rounds: 3,
   },
   flinch: {

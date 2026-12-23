@@ -32,6 +32,18 @@ Change these if you meant otherwise.
 | Regen                                        | Not applied on the round that wins a fight.                                                                                                 |
 | Fight results                                | A Continue button keeps the combat log readable before moving on.                                                                           |
 
+## Ol' Coot
+
+A magic user. Fireball hits one enemy; Toxic Cloud hits all for a fifth of Regen and leaves Plagued 3; Barrier blocks the next damage; Rejuvenate adds 10% Regen (no immediate heal).
+
+| Topic              | Choice                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Barrier            | Stops the next damage of any kind, including Plague, Itch and reflection. A blocked attack leaves no debuff. |
+| Barrier duration   | The casting round plus 2 more.                                                                               |
+| Toxic Cloud damage | An ordinary hit: it can crit and Shield blocks it. A fifth of Regen is rounded down.                         |
+| Plague and Itch    | A weaker dose refreshes a stronger one without lowering it.                                                  |
+| Simulation         | `npm run sim -- --class=oldcoot`                                                                             |
+
 ## Chests and potions
 
 - A Small Chest offers 2 Minor Relics; take 1. Silvered Dagger, Eyeglass and Iron Bracer are only offered from Tier 2.
@@ -44,7 +56,9 @@ The boss is picked at random: the Infected Treant or the Swarm of Ivy. The Ivy u
 
 ## Tier 2: the Reef
 
-Fights: 3 Jellyfish, or a Clam and a Pearl Diver. The boss is picked at random: Merman (offence) and Mermaid (defence and debuffs) together, or the Orcish Orca.\n\nThe Orca uses Chomp (a plain attack), Chum Bucket (+75% crit for every ally, the round it is used and the next two) and Wiggle Wiggle (summons a Jellyfish, while there are fewer than 3 enemies). A summoned Jellyfish acts from the next round and must be defeated too.
+Fights: 3 Jellyfish, or a Clam and a Pearl Diver. The boss is picked at random: Merman (offence) and Mermaid (defence and debuffs) together, or the Orcish Orca.
+
+The Orca uses Chomp (a plain attack), Chum Bucket (+75% crit for every ally, the round it is used and the next two) and Wiggle Wiggle (summons a Jellyfish, while there are fewer than 3 enemies). A summoned Jellyfish acts from the next round and must be defeated too.
 Enemy stats and move sets are first-pass numbers, not from a spec; tune them in `config.js`.
 
 | Topic                | Choice                                                                                                                                            |

@@ -31,13 +31,27 @@ function options(run) {
   if (isFlinched(statuses)) return [[null]];
   return Object.entries(CLASS_LOGIC[run.classId].actions).flatMap(([id, action]) => {
     if (action.target === "enemy") return enemies.map((e) => [id, e.uid]);
-    if (action.target === "all" && enemies.length < 2) return [];
+    if (id === "sweep" && enemies.length < 2) return [];
     return [[id]];
   });
 }
 
-// Cheap policy used to finish a fight during the search.
-function rolloutAction(run) {
+// Cheap policies used to finish a fight during the search.
+const rolloutAction = (run) => (run.classId === "oldcoot" ? cootRollout(run) : spearmanRollout(run));
+
+function cootRollout(run) {
+  const { enemies, statuses } = run.combat;
+  const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
+  const has = (list, id) => list.some((s) => s.id === id);
+  const style = process.env.COOT ?? "cloud";
+  if (weakest.hp <= playerStats(run).attack - weakest.shield) return ["fireball", weakest.uid];
+  if (style !== "blast" && enemies.some((e) => !has(e.statuses, "plagued"))) return ["toxicCloud"];
+  if ((style === "guard" || style === "wall") && !has(statuses, "barrier")) return ["barrier"];
+  if ((style === "heal" || style === "wall") && !has(statuses, "rejuvenate") && run.hp < playerStats(run).maxVitality) return ["rejuvenate"];
+  return ["fireball", weakest.uid];
+}
+
+function spearmanRollout(run) {
   const { enemies, statuses } = run.combat;
   const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
   if (enemies.length > 2) return ["sweep"];
@@ -82,17 +96,17 @@ export function chooseDoor(run) {
   return order.find((door) => run.doors.includes(door));
 }
 
-function useRoom(run) {
+function visitRoom(run) {
   const offered = (list) => list.find((id) => run.room.offers.includes(id));
   if (run.room.type === "chest") return takeRelic(run, offered(MINOR_PREFERENCE));
   const hurt = run.hp / playerStats(run).maxVitality < 0.5;
   return drinkPotion(run, offered(hurt ? ["phoenix", ...POTION_PREFERENCE] : POTION_PREFERENCE));
 }
 
-export function playRun(seed, rollouts) {
+export function playRun(seed, rollouts, classId = "spearman") {
   const dice = seeded(seed * 2 + 1);
   const imagination = seeded(seed * 2 + 2);
-  let run = createRun("Bot", "spearman", dice);
+  let run = createRun("Bot", classId, dice);
   let clearedTier1 = false;
   let finalBoss = null;
   while (run.screen !== "victory" && run.screen !== "gameover") {
@@ -111,7 +125,7 @@ export function playRun(seed, rollouts) {
       clearedTier1 = true;
       run = descend(run, dice);
     } else if (run.screen === "doorways") run = enterDoor(run, chooseDoor(run), dice);
-    else if (run.screen === "room" && !run.room.done) run = useRoom(run);
+    else if (run.screen === "room" && !run.room.done) run = visitRoom(run);
     else run = proceed(run, dice);
   }
   const won = run.screen === "victory";

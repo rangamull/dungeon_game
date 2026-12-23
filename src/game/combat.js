@@ -6,7 +6,7 @@ import { CLASS_LOGIC } from "./characterClass/index.js";
 import { applyStatus, damageThrough, hasStatus, isFlinched, isImmune, reflectHit, rollAttack, turnDamage } from "./combatRules.js";
 import { planEnemyTurns } from "./enemyAI.js";
 import { createEnemy, winFight } from "./run.js";
-import { describeMods, enemyStats, healPlayer, playerStats } from "./stats.js";
+import { describeMods, enemyStats, healPlayer, playerStats, statusMods } from "./stats.js";
 
 const critLabel = (isCrit, isDouble) => (isDouble ? "DOUBLE CRIT! " : isCrit ? "CRIT! " : "");
 
@@ -60,6 +60,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     let source = null;
     for (const hit of turnDamage(statuses, shield)) {
       if (target.hp <= 0) break;
+      if (key === "player" && cls.absorb?.(turn, hit.source)) continue;
       target.hp = Math.max(0, target.hp - hit.damage);
       source = hit.source;
       fx.hits[key] = { text: `-${hit.damage}` };
@@ -82,6 +83,12 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
       return playerStats(run);
     },
     addStatus: (id, extraMods) => applyStatus(run, c.statuses, id, true, extraMods),
+    // Puts Plague or Itch on an enemy. A weaker dose refreshes a stronger one without lowering it.
+    afflict(enemy, id, strength) {
+      const current = enemy.statuses.find((s) => s.id === id);
+      if (!current) log(`${enemy.name} is now ${STATUSES[id].name}.`, "player");
+      applyStatus(run, enemy.statuses, id, false, { [id]: Math.max(strength, current ? statusMods(current)[id] : 0) });
+    },
     strike(enemy, attack, actionName) {
       const { isCrit, isDouble, damage } = rollAttack(attack, this.stats.crit, rng);
       const { taken, reflected } = reflectHit(damageThrough(damage, enemy.statuses, enemyStats(enemy).shield), enemy.statuses);
@@ -90,9 +97,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
       log(`${run.name} uses ${actionName} on ${enemy.name}: ${critLabel(isCrit, isDouble)}${taken} damage.`, isCrit ? "crit" : "player");
       if (reflected) reflections.push({ name: enemy.name, damage: reflected });
       for (const { onAttack } of run.buffs) {
-        if (!onAttack) continue;
-        if (!hasStatus(enemy.statuses, onAttack.status)) log(`${enemy.name} is now ${STATUSES[onAttack.status].name}.`, "player");
-        applyStatus(run, enemy.statuses, onAttack.status, false, onAttack.mods);
+        if (onAttack) this.afflict(enemy, onAttack.status, onAttack.mods[onAttack.status]);
       }
     },
   };
@@ -105,6 +110,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   // Winning ends the fight before any reflected or status damage lands.
   if (won(fx)) return frames;
   for (const { name, damage } of reflections) {
+    if (cls.absorb?.(turn, name)) continue;
     run.hp = Math.max(0, run.hp - damage);
     fx.hits.player = { text: `-${damage}` };
     log(`${name} reflects ${damage} damage back at ${run.name}.`, "bad");
@@ -216,8 +222,15 @@ function enemyAttack(turn, cls, enemy, move, fx, rng) {
     ({ damage, isCrit, isDouble } = rollAttack(Math.max(0, es.attack + (move.attackMod ?? 0)), es.crit, rng));
   }
 
-  const defence = cls.defend?.(turn);
-  const { taken, reflected } = reflectHit(damageThrough(damage, c.statuses, defence ? defence.reduction : fixed ? 0 : turn.stats.shield), c.statuses);
+  const shield = fixed ? 0 : turn.stats.shield;
+  const threatens = damageThrough(damage, c.statuses, shield) > 0 || Boolean(move.debuff && !isImmune(run));
+  const defence = cls.defend?.(turn, { threatens });
+  if (defence?.block) {
+    fx.hits.player = { text: "Block" };
+    log(`${enemy.name} uses ${move.name}: blocked by the Barrier!`, "player");
+    return;
+  }
+  const { taken, reflected } = reflectHit(damageThrough(damage, c.statuses, defence ? defence.reduction : shield), c.statuses);
 
   const sash = run.relics.find((id) => RELICS[id].preventsDeath);
   const saved = sash && taken >= run.hp;

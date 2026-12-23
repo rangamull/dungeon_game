@@ -36,6 +36,20 @@ export function turnDamage(statuses, shield) {
   ].filter((hit) => hit.damage > 0);
 }
 
+// What the statuses already in place will do to Vitality this round, for the health bar preview.
+// Damage lands first (end of the sufferer's turn), regeneration at round end. Enemy attacks are not predicted.
+export function forecastVitality({ hp, maxVitality, statuses, shield, regen = 0 }) {
+  let hits = turnDamage(statuses, shield);
+  if (statuses.some((s) => s.id === "barrier")) hits = hits.slice(1); // the Barrier soaks up the first one
+  const damage = Math.min(
+    hp,
+    hits.reduce((sum, hit) => sum + hit.damage, 0),
+  );
+  const left = hp - damage;
+  const heal = left > 0 ? Math.max(0, Math.min(Math.ceil((maxVitality * regen) / 100), maxVitality - left)) : 0;
+  return { damage, heal };
+}
+
 export function applyStatus(run, list, id, isPlayer, extraMods) {
   const def = STATUSES[id];
   const doubled = isPlayer && def.buff && run.relics.some((r) => RELICS[r].doublesBuffs);

@@ -7,6 +7,12 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
   const [classId, setClassId] = useState(null);
   const ready = name.trim() && classId;
 
+  // The class name is filled in as a default, but never over a name the player typed.
+  function choose(cls) {
+    setClassId(cls.id);
+    if (!name.trim() || Object.values(CLASSES).some((c) => c.name === name)) setName(cls.name);
+  }
+
   return (
     <main className="screen title">
       <h1>Verdant Depths</h1>
@@ -23,7 +29,7 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
         <p>Choose your character</p>
         <div className="row">
           {Object.values(CLASSES).map((c) => (
-            <button type="button" key={c.id} className="card" aria-pressed={classId === c.id} onClick={() => setClassId(c.id)}>
+            <button type="button" key={c.id} className="card" aria-pressed={classId === c.id} onClick={() => choose(c)}>
               <Sprite name={c.sprite} size={96} />
               <b>{c.name}</b>
               <small>{c.blurb}</small>

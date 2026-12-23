@@ -12,12 +12,20 @@ export function withKeys(items, text = (item) => item) {
   });
 }
 
-export function HpBar({ hp, max }) {
+// `damage` and `heal` preview what is coming: yellow is Vitality about to be lost,
+// blue is how far above the current value a heal will reach.
+export function HpBar({ hp, max, damage = 0, heal = 0 }) {
+  const percent = (value) => `${(100 * value) / max}%`;
+  const after = hp - damage + heal;
+  const preview = [damage && `${damage} damage`, heal && `${heal} healing`].filter(Boolean).join(", then ");
   return (
-    <div className="hpbar">
+    <div className="hpbar" title={preview ? `Coming this round: ${preview}` : undefined}>
       <meter className="sr-only" aria-label="Vitality" min={0} max={max} value={hp} />
-      <div aria-hidden="true" className="hpfill" style={{ width: `${(100 * hp) / max}%` }} />
-      <span aria-hidden="true">
+      {preview && <span className="sr-only">Coming this round: {preview}</span>}
+      <div aria-hidden="true" className="hpfill" style={{ width: percent(hp - damage) }} />
+      {damage > 0 && <div aria-hidden="true" className="hploss" style={{ left: percent(hp - damage), width: percent(damage) }} />}
+      {after > hp && <div aria-hidden="true" className="hpgain" style={{ left: percent(hp), width: percent(after - hp) }} />}
+      <span aria-hidden="true" className="hptext">
         {hp} / {max}
       </span>
     </div>

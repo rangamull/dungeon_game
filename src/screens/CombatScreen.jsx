@@ -4,7 +4,7 @@ import Sprite from "../components/Sprite.jsx";
 import { CLASSES, ENEMIES } from "../data/config.js";
 import { CLASS_LOGIC } from "../game/characterClass/index.js";
 import { resolveRound } from "../game/combat.js";
-import { isFlinched } from "../game/combatRules.js";
+import { forecastVitality, isFlinched } from "../game/combatRules.js";
 import { enemyStats, playerStats } from "../game/stats.js";
 
 const STEP_MS = 800;
@@ -30,6 +30,9 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
   const busy = frames.length > 0;
   const stats = playerStats(shown);
   const { actions } = CLASS_LOGIC[shown.classId];
+
+  // Previews only while choosing a move: during playback some of the damage has already landed.
+  const forecast = (target) => (busy || c.over ? {} : forecastVitality(target));
 
   const lines = c.log.length;
   useEffect(() => {
@@ -74,7 +77,7 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
           {float("player")}
           <Sprite name={CLASSES[shown.classId].sprite} size={120} />
           <b>{shown.name}</b>
-          <HpBar hp={shown.hp} max={stats.maxVitality} />
+          <HpBar hp={shown.hp} max={stats.maxVitality} {...forecast({ hp: shown.hp, maxVitality: stats.maxVitality, statuses: c.statuses, shield: stats.shield, regen: stats.regen })} />
           <Statuses statuses={c.statuses} buffs={shown.buffs} />
         </div>
 
@@ -88,7 +91,7 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
                 <button type="button" className="target" disabled={!targeting || busy} onClick={() => act(targeting, e.uid)} data-enemy={e.uid}>
                   <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
                   <b>{e.name}</b>
-                  <HpBar hp={e.hp} max={e.maxVitality} />
+                  <HpBar hp={e.hp} max={e.maxVitality} {...forecast({ hp: e.hp, maxVitality: e.maxVitality, statuses: e.statuses, shield: es.shield })} />
                   <small>
                     Shield {es.shield} · Atk {es.attack} · Crit {es.crit}%
                   </small>
