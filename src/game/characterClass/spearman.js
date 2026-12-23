@@ -1,15 +1,17 @@
 // Everything only the Spearman does. Base stats and level-up points stay in data/config.js.
 //
 // A class module provides:
-//   actions[id]      { name, target: "enemy" | "all" | "none", desc, hint?(stats), use(turn, targets) }
+//   actions[id]      { name, target: "enemy" | "all" | "none", desc, hint?(stats, run), use(turn, targets) }
 //   defend?(turn)    called per incoming attack; return null, or { reduction, returnDamage, note, message(enemyName) }
 //   endRound?(turn)  called after every enemy has acted
-// `turn` is { run, stats, state, log, strike(enemy, attack, actionName), addStatus(id) }.
+// `turn` is { run, stats, state, log, strike(enemy, attack, actionName), addStatus(id, extraMods) }.
 // `state` is scratch space that is emptied at the start of each round.
 
-const SWEEP_ATTACK_MOD = -2;
+const PREPARE_BASE_ATTACK = 2;
 
-const sweepAttack = (stats) => Math.max(0, stats.attack + SWEEP_ATTACK_MOD);
+// Sweep gives up as much Attack as the Spearman has Shield.
+const sweepAttack = (stats) => Math.max(0, stats.attack - stats.shield);
+const prepareAttack = (run) => PREPARE_BASE_ATTACK + Math.floor(run.charLevel / 2);
 const deflectValue = (stats) => Math.ceil((stats.attack + stats.shield) / 2);
 
 export default {
@@ -26,7 +28,7 @@ export default {
     sweep: {
       name: "Sweep",
       target: "all",
-      desc: "Hit all enemies with Attack -2.",
+      desc: "Hit all enemies with Attack minus your Shield.",
       hint: (stats) => `${sweepAttack(stats)} damage to each`,
       use(turn, targets) {
         for (const enemy of targets) turn.strike(enemy, sweepAttack(turn.stats), this.name);
@@ -45,10 +47,12 @@ export default {
     prepare: {
       name: "Prepare",
       target: "none",
-      desc: "+3 Attack, +100% Crit on your next turn.",
+      desc: "+2 Attack (+1 per 2 levels) and +100% Crit on your next turn.",
+      hint: (_stats, run) => `+${prepareAttack(run)} Attack, +100% Crit on your next turn`,
       use(turn) {
-        turn.addStatus("prepare");
-        turn.log(`${turn.run.name} prepares: +3 Attack and +100% Crit Chance.`, "player");
+        const attack = prepareAttack(turn.run);
+        turn.addStatus("prepare", { attack });
+        turn.log(`${turn.run.name} prepares: +${attack} Attack and +100% Crit Chance.`, "player");
       },
     },
   },

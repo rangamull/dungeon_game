@@ -1,50 +1,59 @@
-// Balance check: many runs with a simple bot. Usage: npm run sim
+// Balance check. Usage: npm run sim -- --runs=1000 --rollouts=16 --seed=1
+// The same seed and code give the same result. Compare changes using the same settings.
+import { availableParallelism } from "node:os";
+import { parseArgs } from "node:util";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { playRun } from "./bot.js";
 
-import { resolveRound } from "../src/game/combat.js";
-import { beginBossFight, createRun, descend, drinkPotion, enterDoor, proceed } from "../src/game/run.js";
-import { playerStats } from "../src/game/stats.js";
+if (isMainThread) await report();
+else parentPort.postMessage(workerData.seeds.map((seed) => playRun(seed, workerData.rollouts)));
 
-const RUNS = 2000;
-
-function botAction(run) {
-  const { enemies, statuses } = run.combat;
-  const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
-  if (enemies.length > 2) return ["sweep"];
-  if (!statuses.some((s) => s.id === "prepare") && weakest.hp > 7) return ["prepare"];
-  return ["lunge", weakest.uid];
+async function simulate(seeds, rollouts) {
+  const count = Math.min(seeds.length, Math.max(1, availableParallelism() - 1));
+  const batches = Array.from({ length: count }, (_, w) => seeds.filter((_, i) => i % count === w));
+  const results = await Promise.all(
+    batches.map(
+      (batch) =>
+        new Promise((resolve, reject) => {
+          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds: batch, rollouts } });
+          worker.once("message", resolve);
+          worker.once("error", reject);
+        }),
+    ),
+  );
+  return results.flat();
 }
 
-function botDoor(run) {
-  const low = run.hp < playerStats(run).maxVitality * 0.6;
-  const order = low ? ["tearoom", "chest", "potion", "standard", "mutant"] : ["chest", "potion", "standard", "mutant", "tearoom"];
-  return order.find((d) => run.doors.includes(d));
-}
+async function report() {
+  const { values } = parseArgs({ options: { runs: { type: "string", default: "1000" }, rollouts: { type: "string", default: "16" }, seed: { type: "string", default: "1" } } });
+  const runs = Number(values.runs);
+  const seed = Number(values.seed);
+  const results = await simulate(
+    Array.from({ length: runs }, (_, i) => seed * 1_000_000 + i),
+    Number(values.rollouts),
+  );
 
-let wins = 0;
-let cleared1 = 0;
-const deaths = {};
-for (let i = 0; i < RUNS; i++) {
-  let run = createRun("Bot", "spearman");
-  while (run.screen !== "victory" && run.screen !== "gameover") {
-    if (run.screen === "combat" && !run.combat.over) {
-      const [action, target] = botAction(run);
-      run = resolveRound(run, action, target).at(-1).run;
-    } else if (run.screen === "bossintro") run = beginBossFight(run);
-    else if (run.screen === "tierclear") {
-      cleared1++;
-      run = descend(run);
-    } else if (run.screen === "doorways") run = enterDoor(run, botDoor(run));
-    else if (run.screen === "room" && !run.room.done) run = drinkPotion(run, run.room.offers.includes("insight") ? "insight" : run.room.offers[0]);
-    else run = proceed(run);
-  }
-  if (run.screen === "victory") wins++;
-  else deaths[`tier ${run.tier} level ${run.level}: ${run.killedBy.replace(/ [ABC]$/, "")}`] = (deaths[`tier ${run.tier} level ${run.level}: ${run.killedBy.replace(/ [ABC]$/, "")}`] ?? 0) + 1;
+  const percent = (part, whole) => (whole ? `${((100 * part) / whole).toFixed(1)}%` : "n/a");
+  const wins = results.filter((r) => r.won).length;
+  const tier1 = results.filter((r) => r.clearedTier1).length;
+  const bosses = results.filter((r) => r.finalBoss);
+  const average = (key) => (bosses.reduce((sum, r) => sum + r.finalBoss[key], 0) / bosses.length).toFixed(1);
+  const margin = (196 * Math.sqrt(((wins / runs) * (1 - wins / runs)) / runs)).toFixed(1);
+
+  console.log(`${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
+  console.log(`Full-run wins:            ${percent(wins, runs)} (±${margin})`);
+  console.log(`Tier 1 cleared:           ${percent(tier1, runs)}`);
+  console.log(`Tier 2 cleared once in:   ${percent(wins, tier1)}`);
+  console.log(`Final boss won once met:  ${percent(wins, bosses.length)}`);
+  if (bosses.length) console.log(`Average at final boss:    level ${average("level")}, ${average("maxVitality")} Vitality, ${average("shield")} Shield, ${average("attack")} Attack, ${average("crit")}% Crit`);
+
+  const deaths = {};
+  for (const { death } of results) if (death) deaths[death] = (deaths[death] ?? 0) + 1;
+  console.table(
+    Object.fromEntries(
+      Object.entries(deaths)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8),
+    ),
+  );
 }
-console.log(`Win rate: ${((100 * wins) / RUNS).toFixed(1)}% of ${RUNS} runs; Tier 1 cleared in ${((100 * cleared1) / RUNS).toFixed(1)}%`);
-console.table(
-  Object.fromEntries(
-    Object.entries(deaths)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8),
-  ),
-);

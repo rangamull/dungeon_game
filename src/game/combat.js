@@ -48,7 +48,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     get stats() {
       return playerStats(run);
     },
-    addStatus: (id) => applyStatus(run, c.statuses, id, true),
+    addStatus: (id, extraMods) => applyStatus(run, c.statuses, id, true, extraMods),
     strike(enemy, attack, actionName) {
       const { isCrit, damage } = rollAttack(attack, this.stats.crit, rng);
       const dealt = damageThrough(damage, enemy.statuses, enemyStats(enemy).shield);

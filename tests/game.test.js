@@ -30,7 +30,7 @@ test("level up matches the tier 1 baseline, carries EXP and raises current Vital
   assert.equal(run.charLevel, 1);
   assert.equal(run.exp, 1);
   assert.equal(run.hp, 22); // 10 + 6 from the level, then 25% of 24
-  assert.deepEqual(playerStats(run), { maxVitality: 24, shield: 2, attack: 8, crit: 30, regen: 0 });
+  assert.deepEqual(playerStats(run), { maxVitality: 24, shield: 2, attack: 8, crit: 21, regen: 0 });
 });
 
 test("crit is 150% rounded up, then Shield applies", () => {
@@ -40,12 +40,12 @@ test("crit is 150% rounded up, then Shield applies", () => {
   assert.equal(frames[0].run.combat.enemies[0].hp, 50 - (11 - 2));
 });
 
-test("sweep hits everyone with -2 Attack", () => {
+test("sweep hits everyone with Attack minus the player's Shield", () => {
   const run = fight([foe("rabbit"), foe("rabbit", { n: 1 })]);
   const frames = resolveRound(run, "sweep", null, never);
   assert.deepEqual(
     frames[0].run.combat.enemies.map((e) => e.hp),
-    [46, 46],
+    [45, 45],
   );
 });
 
@@ -64,7 +64,7 @@ test("parry deflects only the first attack and ignores Shield for it", () => {
 test("prepare lasts through the next round only", () => {
   const run = fight([foe("gnome", { attack: 0 })]);
   const a = last(resolveRound(run, "prepare", null, never));
-  assert.equal(playerStats(a).attack, 9);
+  assert.equal(playerStats(a).attack, 8);
   assert.equal(playerStats(a).crit, 115);
   const b = last(resolveRound(a, "lunge", "gnome-0", never));
   assert.equal(playerStats(b).attack, 6);
@@ -262,4 +262,16 @@ test("a support move on a defeated ally has no effect", () => {
   const end = last(resolveRound(run, "lunge", "rabbit-0", () => 0.2)); // rabbit B picks Bunny Hops
   assert.equal(end.combat.enemies.length, 1);
   assert.ok(end.combat.log.some((l) => l.text.includes("has no effect")));
+});
+
+test("Prepare's Attack bonus grows with level", () => {
+  const run = fight([foe("gnome", { attack: 0 })], { charLevel: 6 });
+  const next = last(resolveRound(run, "prepare", null, never));
+  assert.equal(playerStats(next).attack, 18 + 5);
+});
+
+test("Prepare rounds half levels down", () => {
+  const run = fight([foe("gnome", { attack: 0 })], { charLevel: 3 });
+  const next = last(resolveRound(run, "prepare", null, never));
+  assert.equal(playerStats(next).attack, 12 + 3);
 });

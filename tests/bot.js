@@ -1,0 +1,107 @@
+// The simulated player. In fights it tries each legal action, plays the fight out several times with its own dice
+// and keeps the action that did best. It never sees the game's real upcoming rolls or enemy moves.
+import { CLASS_LOGIC } from "../src/game/characterClass/index.js";
+import { resolveRound } from "../src/game/combat.js";
+import { beginBossFight, createRun, descend, drinkPotion, enterDoor, proceed } from "../src/game/run.js";
+import { playerStats } from "../src/game/stats.js";
+
+const MAX_ROUNDS = 40;
+const POTION_PREFERENCE = ["insight", "ember", "stone", "hawk", "moss"];
+
+// Small seeded generator, so a simulation can be repeated exactly.
+export function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The log only matters to people, and copying it slows the search down.
+const quiet = (run) => ({ ...run, combat: { ...run.combat, log: [] } });
+const act = (run, [action, target], rng) => resolveRound(quiet(run), action, target, rng).at(-1).run;
+
+function options(run) {
+  const { enemies } = run.combat;
+  return Object.entries(CLASS_LOGIC[run.classId].actions).flatMap(([id, action]) => {
+    if (action.target === "enemy") return enemies.map((e) => [id, e.uid]);
+    if (action.target === "all" && enemies.length < 2) return [];
+    return [[id]];
+  });
+}
+
+// Cheap policy used to finish a fight during the search.
+function rolloutAction(run) {
+  const { enemies, statuses } = run.combat;
+  const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
+  if (enemies.length > 2) return ["sweep"];
+  const finishes = weakest.hp <= playerStats(run).attack - weakest.shield;
+  if (!finishes && !statuses.some((s) => s.id === "prepare")) return ["prepare"];
+  return ["lunge", weakest.uid];
+}
+
+// Winning beats everything, then keeping Vitality. A lost or stalled fight still prefers hurting the enemy.
+function score(run, startingEnemyHp) {
+  if (run.combat.over === "victory") return 1 + run.hp / playerStats(run).maxVitality;
+  const left = run.combat.enemies.reduce((sum, e) => sum + e.hp, 0);
+  return 0.5 * (1 - left / startingEnemyHp) - (run.combat.over === "defeat" ? 0.5 : 0);
+}
+
+export function chooseAction(run, rollouts, rng) {
+  const startingEnemyHp = run.combat.enemies.reduce((sum, e) => sum + e.hp, 0);
+  let best;
+  let bestTotal = -Infinity;
+  for (const option of options(run)) {
+    let total = 0;
+    for (let i = 0; i < rollouts; i++) {
+      let next = act(run, option, rng);
+      for (let round = 0; round < MAX_ROUNDS && !next.combat.over; round++) next = act(next, rolloutAction(next), rng);
+      total += score(next, startingEnemyHp);
+    }
+    if (total > bestTotal) {
+      bestTotal = total;
+      best = option;
+    }
+  }
+  return best;
+}
+
+// Heal when hurt (and before a boss); otherwise chase EXP and relics, as a player building strength would.
+export function chooseDoor(run) {
+  const health = run.hp / playerStats(run).maxVitality;
+  const beforeBoss = run.level === 6;
+  let order = ["mutant", "chest", "potion", "standard", "tearoom"];
+  if (health < 0.55 || (beforeBoss && health < 0.9)) order = ["tearoom", "chest", "potion", "standard", "mutant"];
+  else if (health < 0.8) order = ["chest", "potion", "standard", "mutant", "tearoom"];
+  return order.find((door) => run.doors.includes(door));
+}
+
+export function playRun(seed, rollouts) {
+  const dice = seeded(seed * 2 + 1);
+  const imagination = seeded(seed * 2 + 2);
+  let run = createRun("Bot", "spearman", dice);
+  let clearedTier1 = false;
+  let finalBoss = null;
+  while (run.screen !== "victory" && run.screen !== "gameover") {
+    if (run.screen === "combat" && !run.combat.over) {
+      const [action, target] = chooseAction(run, rollouts, imagination);
+      run = resolveRound(run, action, target, dice).at(-1).run;
+    } else if (run.screen === "bossintro") {
+      if (run.tier === 2) finalBoss = { level: run.charLevel, ...playerStats(run) };
+      run = beginBossFight(run);
+    } else if (run.screen === "tierclear") {
+      clearedTier1 = true;
+      run = descend(run, dice);
+    } else if (run.screen === "doorways") run = enterDoor(run, chooseDoor(run), dice);
+    else if (run.screen === "room" && !run.room.done)
+      run = drinkPotion(
+        run,
+        POTION_PREFERENCE.find((id) => run.room.offers.includes(id)),
+      );
+    else run = proceed(run, dice);
+  }
+  const won = run.screen === "victory";
+  return { won, clearedTier1, finalBoss, death: won ? null : `tier ${run.tier} level ${run.level}: ${run.killedBy.replace(/ [ABC]$/, "")}` };
+}

@@ -6,7 +6,7 @@ Turn-based dungeon-crawler roguelike in React. No backend; the run is saved in `
 npm install
 npm run dev     # play (the title screen also has a "start at Tier 2" shortcut)
 npm test        # rules tests
-npm run sim     # balance simulation with a simple bot
+npm run sim     # balance simulation; see tests/bot.js for how the bot plays
 npm run build   # static site in dist/
 npm run lint    # update formatting based on biome linter
 ```
@@ -47,3 +47,13 @@ Enemy stats and move sets are first-pass numbers, not from a spec; tune them in 
 ## Enemy AI
 
 Enemies pick their moves and targets before the player acts. If an attack would kill without a critical hit, they choose it. A move whose target has since died or no longer needs it has no effect.
+
+## Balance changes to the original spec
+
+| Topic                   | Now                                                                      |
+| ----------------------- | ------------------------------------------------------------------------ |
+| Crit per level-up point | 2% (was 5%), so a Spearman gains +6% per level.                          |
+| Sweep                   | Attack minus your own Shield, then enemy Shield applies.                 |
+| Prepare                 | +2 Attack plus half your character level (rounded down), and +100% Crit. |
+
+`npm run sim -- --runs=1000 --rollouts=16 --seed=1` shows win rates. Use the same settings before and after a change.

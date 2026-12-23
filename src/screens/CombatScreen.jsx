@@ -115,7 +115,7 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
               {CLASSES[shown.classId].actions.map((id) => (
                 <button type="button" key={id} disabled={busy} aria-pressed={targeting === id} onClick={() => choose(id)} data-action={id}>
                   <b>{actions[id].name}</b>
-                  <small>{actions[id].hint?.(stats) ?? actions[id].desc}</small>
+                  <small>{actions[id].hint?.(stats, shown) ?? actions[id].desc}</small>
                 </button>
               ))}
               {targeting && (

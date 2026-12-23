@@ -17,7 +17,7 @@ export const POINT_VALUES = {
   maxVitality: 3,
   shield: 1,
   attack: 1,
-  crit: 5,
+  crit: 2,
   regen: 5,
 };
 
@@ -36,12 +36,13 @@ export const CLASSES = {
 // The `susceptible` mod adds that much to every incoming attack, before Shield and Parry.
 // `rounds` counts the round-ends a status survives, including the one it was applied in.
 // So 2 = "until the end of next round", 3 = "for 2 more rounds".
+// Prepare also gets an Attack bonus that grows with level; see characterClass/spearman.js.
 export const STATUSES = {
   prepare: {
     name: "Prepare",
     icon: "⚔",
     buff: true,
-    mods: { attack: 3, crit: 100 },
+    mods: { crit: 100 },
     rounds: 2,
   },
   hops: {
@@ -230,32 +231,32 @@ export const ENEMIES = {
   },
 };
 
-// Tier 2 (the Reef). Scaled from a level 2 Spearman: 30 Vitality, 3 Shield, 10 Attack, 45% Crit.
+// Tier 2 (the Reef). Tuned up after playtesting: about +30% Vitality and +15% Attack and Shield on the first pass.
 Object.assign(ENEMIES, {
   jellyfish: {
     name: "Jellyfish",
     sprite: "jellyfish",
-    maxVitality: 12,
+    maxVitality: 16,
     shield: 0,
-    attack: 4,
+    attack: 5,
     crit: 9,
     actions: ["sting", "zap", "pulse"],
   },
   clam: {
     name: "Clam",
     sprite: "clam",
-    maxVitality: 20,
-    shield: 4,
-    attack: 5,
+    maxVitality: 26,
+    shield: 5,
+    attack: 6,
     crit: 6,
     actions: ["snap", "clamp"],
   },
   diver: {
     name: "Pearl Diver",
     sprite: "diver",
-    maxVitality: 18,
-    shield: 2,
-    attack: 8,
+    maxVitality: 23,
+    shield: 3,
+    attack: 9,
     crit: 15,
     actions: ["harpoon", "breath", "pearl"],
   },
@@ -263,9 +264,9 @@ Object.assign(ENEMIES, {
     name: "Merman",
     sprite: "merman",
     boss: true,
-    maxVitality: 30,
+    maxVitality: 39,
     shield: 3,
-    attack: 9,
+    attack: 10,
     crit: 15,
     actions: ["trident", "riptide", "warCry"],
   },
@@ -273,9 +274,9 @@ Object.assign(ENEMIES, {
     name: "Mermaid",
     sprite: "mermaid",
     boss: true,
-    maxVitality: 28,
+    maxVitality: 36,
     shield: 3,
-    attack: 7,
+    attack: 8,
     crit: 9,
     actions: ["tailSlap", "sirenSong", "undertow", "coralWard", "soothingTide"],
   },

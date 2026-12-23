@@ -2,6 +2,9 @@ import { CLASSES, POINT_VALUES, RELICS, RULES, STATUSES } from "../data/config.j
 
 export const STAT_KEYS = ["maxVitality", "shield", "attack", "crit", "regen"];
 
+// A status applied with a level-based bonus carries its own mods.
+export const statusMods = (status) => status.mods ?? STATUSES[status.id].mods;
+
 function addMods(total, mods = {}) {
   // Mods that are not stats (susceptible) are applied where damage is dealt.
   for (const key of Object.keys(mods)) if (key in total) total[key] += mods[key];
@@ -18,7 +21,7 @@ export function playerStats(run) {
   for (const key of STAT_KEYS) total[key] += cls.points[key] * POINT_VALUES[key] * run.charLevel;
   for (const id of run.relics) addMods(total, RELICS[id].mods);
   for (const buff of run.buffs) addMods(total, buff.mods);
-  for (const s of run.combat?.statuses ?? []) addMods(total, STATUSES[s.id].mods);
+  for (const s of run.combat?.statuses ?? []) addMods(total, statusMods(s));
   return floor(total);
 }
 
@@ -29,11 +32,11 @@ export const describeMods = (mods) =>
     .map(([k, v]) => `${v > 0 ? "+" : "−"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
     .join(", ");
 
-export const extraDamageTaken = (statuses) => statuses.reduce((sum, s) => sum + (STATUSES[s.id].mods.susceptible ?? 0), 0);
+export const extraDamageTaken = (statuses) => statuses.reduce((sum, s) => sum + (statusMods(s).susceptible ?? 0), 0);
 
 export function enemyStats(enemy) {
   const total = { maxVitality: enemy.maxVitality, shield: enemy.shield, attack: enemy.attack, crit: enemy.crit, regen: 0 };
-  for (const s of enemy.statuses) addMods(total, STATUSES[s.id].mods);
+  for (const s of enemy.statuses) addMods(total, statusMods(s));
   return floor(total);
 }
 

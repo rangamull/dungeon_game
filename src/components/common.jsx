@@ -1,5 +1,5 @@
 import { POTIONS, RELICS, STATUSES } from "../data/config.js";
-import { describeMods, playerStats } from "../game/stats.js";
+import { describeMods, playerStats, statusMods } from "../game/stats.js";
 
 // Stable keys for message lists, where the same line can appear more than once.
 export function withKeys(items, text = (item) => item) {
@@ -28,7 +28,7 @@ export function Statuses({ statuses, buffs = [] }) {
     <div className="statuses">
       {statuses.map((s) => {
         const def = STATUSES[s.id];
-        const tip = `${def.name}: ${describeMods(def.mods)} (${s.rounds} round${s.rounds > 1 ? "s" : ""})`;
+        const tip = `${def.name}: ${describeMods(statusMods(s))} (${s.rounds} round${s.rounds > 1 ? "s" : ""})`;
         return (
           <span key={s.id} className={def.buff ? "chip buff" : "chip debuff"} title={tip}>
             {def.icon} {def.name} {s.rounds}
