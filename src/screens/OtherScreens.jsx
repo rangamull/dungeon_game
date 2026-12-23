@@ -1,6 +1,6 @@
 import { Relics, StatList, Statuses, withKeys } from "../components/common.jsx";
 import Sprite from "../components/Sprite.jsx";
-import { ENEMIES, EVENTS, POTIONS, RULES, TIERS } from "../data/config.js";
+import { ENEMIES, EVENTS, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
 
 function Status({ run }) {
   return (
@@ -32,13 +32,24 @@ export function DoorScreen({ run, onEnter }) {
   );
 }
 
-export function RoomScreen({ run, onDrink, onProceed }) {
+export function RoomScreen({ run, onDrink, onTake, onProceed }) {
   const { room } = run;
   return (
     <main className="screen">
       <h2>{EVENTS[room.type].name}</h2>
       <Sprite name={room.type} size={128} />
-      {!room.done && (
+      {!room.done && room.type === "chest" && (
+        <div className="row">
+          {room.offers.map((id) => (
+            <button type="button" key={id} className="card" onClick={() => onTake(id)} data-relic={id}>
+              <Sprite name="chest" size={64} />
+              <b>{RELICS[id].name}</b>
+              <small>{RELICS[id].text}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {!room.done && room.type === "potion" && (
         <div className="row">
           {room.offers.map((id) => (
             <button type="button" key={id} className="card" onClick={() => onDrink(id)} data-potion={id}>
@@ -46,7 +57,7 @@ export function RoomScreen({ run, onDrink, onProceed }) {
               <b>{POTIONS[id].name}</b>
               <small>
                 {POTIONS[id].text}
-                {POTIONS[id].mods ? " for the next 2 levels" : ""}
+                {POTIONS[id].exp || POTIONS[id].restore ? "" : ` (next ${RULES.potionDuration} levels)`}
               </small>
             </button>
           ))}
@@ -80,6 +91,25 @@ export function BossIntroScreen({ run, onContinue }) {
       <button type="button" className="primary" onClick={onContinue}>
         Continue
       </button>
+    </main>
+  );
+}
+
+export function RewardScreen({ run, onChoose }) {
+  return (
+    <main className="screen">
+      <h1>Choose your reward</h1>
+      <p>Take one Major Relic.</p>
+      <div className="row">
+        {run.relicChoices.map((id) => (
+          <button type="button" key={id} className="card" onClick={() => onChoose(id)} data-relic={id}>
+            <Sprite name="chest" size={72} />
+            <b>{RELICS[id].name}</b>
+            <small>{RELICS[id].text}</small>
+          </button>
+        ))}
+      </div>
+      <Status run={run} />
     </main>
   );
 }

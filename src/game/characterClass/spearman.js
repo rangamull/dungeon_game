@@ -7,7 +7,11 @@
 // `turn` is { run, stats, state, log, strike(enemy, attack, actionName), addStatus(id, extraMods) }.
 // `state` is scratch space that is emptied at the start of each round.
 
+import { STATUSES } from "../../data/config.js";
+
 const PREPARE_BASE_ATTACK = 2;
+
+const prepareCrit = STATUSES.prepare.mods.crit;
 
 // Sweep gives up as much Attack as the Spearman has Shield.
 const sweepAttack = (stats) => Math.max(0, stats.attack - stats.shield);
@@ -47,12 +51,12 @@ export default {
     prepare: {
       name: "Prepare",
       target: "none",
-      desc: "+2 Attack (+1 per 2 levels) and +100% Crit on your next turn.",
-      hint: (_stats, run) => `+${prepareAttack(run)} Attack, +100% Crit on your next turn`,
+      desc: `+2 Attack (+1 per 2 levels) and +${prepareCrit}% Crit on your next turn.`,
+      hint: (_stats, run) => `+${prepareAttack(run)} Attack, +${prepareCrit}% Crit on your next turn`,
       use(turn) {
         const attack = prepareAttack(turn.run);
         turn.addStatus("prepare", { attack });
-        turn.log(`${turn.run.name} prepares: +${attack} Attack and +100% Crit Chance.`, "player");
+        turn.log(`${turn.run.name} prepares: +${attack} Attack and +${prepareCrit}% Crit Chance.`, "player");
       },
     },
   },

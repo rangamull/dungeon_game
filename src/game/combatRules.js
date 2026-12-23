@@ -1,18 +1,41 @@
 // Small rules shared by the engine, enemy AI and character classes.
 import { RELICS, RULES, STATUSES } from "../data/config.js";
-import { extraDamageTaken } from "./stats.js";
+import { extraDamageTaken, statusTotal } from "./stats.js";
 
 export const hasStatus = (statuses, id) => statuses.some((s) => s.id === id);
 
+export const isImmune = (run) => run.buffs.some((b) => b.immunity);
+
 export function rollAttack(attack, crit, rng) {
-  const isCrit = rng() * 100 < crit;
-  return { isCrit, damage: isCrit ? Math.ceil(attack * RULES.critMultiplier) : attack };
+  // One roll decides both: at 110% every attack crits, and one in ten of them doubles.
+  const roll = rng() * 100;
+  const isCrit = roll < crit;
+  const isDouble = roll < crit - 100;
+  const multiplier = isDouble ? RULES.doubleCritMultiplier : RULES.critMultiplier;
+  return { isCrit, isDouble, damage: isCrit ? Math.ceil(attack * multiplier) : attack };
 }
 
 // What gets through: `susceptible` boosts the attack before Shield or a class defence reduces it.
 export const damageThrough = (damage, targetStatuses, reduction) => Math.max(0, damage + extraDamageTaken(targetStatuses) - reduction);
 
 // extraMods are added to the status's own mods, for bonuses worked out when it is applied.
+export const isFlinched = (statuses) => statusTotal(statuses, "flinch") > 0;
+
+// Reflection works on what got past Shield or Parry: that much is blocked and sent back.
+export function reflectHit(damage, targetStatuses) {
+  const reflected = Math.min(statusTotal(targetStatuses, "reflect"), damage);
+  return { taken: damage - reflected, reflected };
+}
+
+// Damage owed at the end of a character's own turn. Only half of Shield (rounded down) helps against itching.
+export function turnDamage(statuses, shield) {
+  const itchy = statusTotal(statuses, "itchy");
+  return [
+    { source: "Plague", damage: statusTotal(statuses, "plagued") },
+    { source: "Itch", damage: itchy ? Math.max(0, itchy - Math.floor(shield / 2)) : 0 },
+  ].filter((hit) => hit.damage > 0);
+}
+
 export function applyStatus(run, list, id, isPlayer, extraMods) {
   const def = STATUSES[id];
   const doubled = isPlayer && def.buff && run.relics.some((r) => RELICS[r].doublesBuffs);

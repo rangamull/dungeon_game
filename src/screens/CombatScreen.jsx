@@ -4,6 +4,7 @@ import Sprite from "../components/Sprite.jsx";
 import { CLASSES, ENEMIES } from "../data/config.js";
 import { CLASS_LOGIC } from "../game/characterClass/index.js";
 import { resolveRound } from "../game/combat.js";
+import { isFlinched } from "../game/combatRules.js";
 import { enemyStats, playerStats } from "../game/stats.js";
 
 const STEP_MS = 800;
@@ -82,16 +83,18 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
             const def = ENEMIES[e.type];
             const es = enemyStats(e);
             return (
-              <button type="button" key={e.uid} className={`fighter foe ${fx.actor === e.uid ? "acting-left" : ""} ${targeting ? "targetable" : ""}`} disabled={!targeting || busy} onClick={() => act(targeting, e.uid)} data-enemy={e.uid}>
+              <div key={e.uid} className={`fighter foe ${fx.actor === e.uid ? "acting-left" : ""} ${targeting ? "targetable" : ""}`}>
                 {float(e.uid)}
-                <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
-                <b>{e.name}</b>
-                <HpBar hp={e.hp} max={e.maxVitality} />
-                <small>
-                  Shield {es.shield} · Atk {es.attack} · Crit {es.crit}%
-                </small>
+                <button type="button" className="target" disabled={!targeting || busy} onClick={() => act(targeting, e.uid)} data-enemy={e.uid}>
+                  <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
+                  <b>{e.name}</b>
+                  <HpBar hp={e.hp} max={e.maxVitality} />
+                  <small>
+                    Shield {es.shield} · Atk {es.attack} · Crit {es.crit}%
+                  </small>
+                </button>
                 <Statuses statuses={e.statuses} />
-              </button>
+              </div>
             );
           })}
         </div>
@@ -112,7 +115,13 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
           ) : (
             <>
               <p className="muted">{targeting ? "Choose a target" : busy ? "Resolving…" : "Your turn"}</p>
-              {CLASSES[shown.classId].actions.map((id) => (
+              {isFlinched(c.statuses) && !busy && (
+                <button type="button" onClick={() => act(null)} data-action="flinch">
+                  <b>Flinch!</b>
+                  <small>You miss this turn.</small>
+                </button>
+              )}
+              {(isFlinched(c.statuses) && !busy ? [] : CLASSES[shown.classId].actions).map((id) => (
                 <button type="button" key={id} disabled={busy} aria-pressed={targeting === id} onClick={() => choose(id)} data-action={id}>
                   <b>{actions[id].name}</b>
                   <small>{actions[id].hint?.(stats, shown) ?? actions[id].desc}</small>

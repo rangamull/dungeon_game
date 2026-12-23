@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ENEMIES, RULES } from "../src/data/config.js";
+import { ENEMIES, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
+import { rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
-import { addBuff, beginBossFight, completeEvent, createRun, createTier2Run, descend, drinkPotion, enterDoor, grantRelic, proceed } from "../src/game/run.js";
+import { addBuff, beginBossFight, chooseRelic, completeEvent, createRun, createTier2Run, descend, drinkPotion, enterDoor, grantRelic, proceed, takeRelic } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
 
 const never = () => 0.999; // no crits; picks the last option
@@ -65,7 +66,7 @@ test("prepare lasts through the next round only", () => {
   const run = fight([foe("gnome", { attack: 0 })]);
   const a = last(resolveRound(run, "prepare", null, never));
   assert.equal(playerStats(a).attack, 8);
-  assert.equal(playerStats(a).crit, 115);
+  assert.equal(playerStats(a).crit, 15 + STATUSES.prepare.mods.crit);
   const b = last(resolveRound(a, "lunge", "gnome-0", never));
   assert.equal(playerStats(b).attack, 6);
 });
@@ -133,7 +134,7 @@ test("cake heals, and its buff lasts to the end of the next event", () => {
   run.hp = 3;
   grantRelic(run, "cake");
   completeEvent(run);
-  assert.equal(run.hp, 18);
+  assert.equal(run.hp, 12); // 3 + half of 18
   assert.equal(playerStats(run).attack, 8);
   completeEvent(run);
   assert.equal(playerStats(run).attack, 6);
@@ -151,9 +152,10 @@ test("a full run reaches the boss and Demo Complete", () => {
       });
       run = last(resolveRound(run, "sweep", null, never));
     } else if (run.screen === "tierclear") run = descend(run);
+    else if (run.screen === "reward") run = chooseRelic(run, run.relicChoices[0]);
     else if (run.screen === "bossintro") run = beginBossFight(run);
     else if (run.screen === "doorways") run = enterDoor(run, run.doors[0]);
-    else if (run.screen === "room" && !run.room.done) run = drinkPotion(run, run.room.offers[0]);
+    else if (run.screen === "room" && !run.room.done) run = (run.room.type === "chest" ? takeRelic : drinkPotion)(run, run.room.offers[0]);
     else run = proceed(run);
   }
   assert.equal(run.screen, "victory");
@@ -181,9 +183,12 @@ test("Tier 2 fights have the right line-ups", () => {
     run.screen = "doorways";
     run.level = 6;
     Object.assign(run, { screen: "room", room: { done: true }, combat: null });
-    assert.deepEqual(
-      proceed(run).combat.enemies.map((e) => e.type),
-      ["merman", "mermaid"],
+    assert.ok(
+      ["merman+mermaid", "orca"].includes(
+        proceed(run)
+          .combat.enemies.map((e) => e.type)
+          .join("+"),
+      ),
     );
   }
   assert.deepEqual([...groups].sort(), ["clam+diver", "jellyfish+jellyfish+jellyfish"]);
@@ -274,4 +279,240 @@ test("Prepare rounds half levels down", () => {
   const run = fight([foe("gnome", { attack: 0 })], { charLevel: 3 });
   const next = last(resolveRound(run, "prepare", null, never));
   assert.equal(playerStats(next).attack, 12 + 3);
+});
+
+test("crit above 100% is the chance to double instead", () => {
+  assert.deepEqual(
+    rollAttack(10, 110, () => 0.099),
+    { isCrit: true, isDouble: true, damage: 20 },
+  );
+  assert.deepEqual(
+    rollAttack(10, 110, () => 0.1),
+    { isCrit: true, isDouble: false, damage: 15 },
+  );
+  assert.equal(rollAttack(10, 100, () => 0).damage, 15);
+});
+
+test("a beaten boss offers two relics and only one can be taken", () => {
+  const run = fight([foe("treant", { hp: 1 })], { level: 7 });
+  run.combat.type = "boss";
+  const won = last(resolveRound(run, "lunge", "treant-0", never));
+  assert.deepEqual(won.relics, []);
+  const reward = proceed(won);
+  assert.equal(reward.screen, "reward");
+  assert.equal(new Set(reward.relicChoices).size, 2);
+  const [first, second] = reward.relicChoices;
+  const next = chooseRelic(reward, first);
+  assert.equal(next.screen, "tierclear");
+  assert.deepEqual(next.relics, [first]);
+  assert.equal(chooseRelic(next, second), next);
+});
+
+const afflict = (id) => [{ id, rounds: 3 }];
+
+test("a flinching player misses the turn, then recovers", () => {
+  const run = fight([foe("gnome", { attack: 0 })]);
+  run.combat.statuses = afflict("flinch");
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.combat.enemies[0].hp, 50);
+  assert.deepEqual(end.combat.statuses, []);
+});
+
+test("a flinching enemy does not act", () => {
+  const run = fight([foe("gnome", { attack: 10, statuses: afflict("flinch") })]);
+  const end = last(resolveRound(run, "prepare", null, () => 0.5));
+  assert.equal(end.hp, 18);
+  assert.deepEqual(end.combat.enemies[0].statuses, []);
+});
+
+test("reflection blocks and returns up to its value, after Shield", () => {
+  for (const [attack, taken, returned] of [
+    [10, 6, 3],
+    [3, 0, 2],
+  ]) {
+    const run = fight([foe("gnome", { attack })]);
+    run.combat.statuses = afflict("reflection");
+    const end = last(resolveRound(run, "prepare", null, () => 0.5));
+    assert.equal(end.hp, 18 - taken);
+    assert.equal(end.combat.enemies[0].hp, 50 - returned);
+  }
+});
+
+test("an enemy with reflection hurts the attacker, unless the blow wins the fight", () => {
+  const guarded = (hp) => fight([foe("gnome", { hp, attack: 0, statuses: afflict("reflection") })]);
+  const hurt = resolveRound(guarded(50), "lunge", "gnome-0", never)[0].run;
+  assert.equal(hurt.hp, 15);
+  assert.equal(hurt.combat.enemies[0].hp, 47);
+  const won = last(resolveRound(guarded(1), "lunge", "gnome-0", () => 0.5));
+  assert.equal(won.combat.over, "victory");
+  assert.equal(won.hp, 18);
+});
+
+test("Plague ignores defences, Itch is reduced by half of Shield, both at the end of the turn", () => {
+  // Spearman Shield is 1 (halves to 0); a +4 buff makes it 5 (halves to 2).
+  for (const [bonus, itch] of [
+    [0, 3],
+    [4, 1],
+  ]) {
+    const run = fight([foe("gnome", { attack: 0 })]);
+    if (bonus) addBuff(run, { id: "x", name: "x", text: "x", mods: { shield: bonus }, duration: 1 });
+    run.combat.statuses = [...afflict("plagued"), ...afflict("itchy"), ...afflict("reflection")];
+    const end = last(resolveRound(run, "parry", null, never));
+    assert.equal(end.hp, 18 - 2 - itch);
+  }
+});
+
+test("status damage can defeat the player or finish an enemy", () => {
+  const dying = fight([foe("gnome")], { hp: 2 });
+  dying.combat.statuses = afflict("plagued");
+  const lost = last(resolveRound(dying, "prepare", null, never));
+  assert.equal(lost.combat.over, "defeat");
+  assert.equal(lost.killedBy, "Plague");
+
+  const sick = fight([foe("gnome", { hp: 2, attack: 0, statuses: afflict("plagued") })]);
+  assert.equal(last(resolveRound(sick, "prepare", null, () => 0.5)).combat.over, "victory"); // 0.5 picks Toss, not a heal
+});
+
+test("no status damage is taken on the turn that wins", () => {
+  const run = fight([foe("gnome", { hp: 1 })], { hp: 1 });
+  run.combat.statuses = afflict("plagued");
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.combat.over, "victory");
+  assert.equal(end.hp, 1);
+});
+
+// Drink on the potion shelf, then walk into a fight.
+function fightAfterDrinking(potion) {
+  const run = createRun("T", "spearman");
+  Object.assign(run, { screen: "room", level: 2, combat: null, room: { type: "potion", done: false, offers: [potion], messages: [] } });
+  const next = proceed(drinkPotion(run, potion));
+  next.doors = ["standard"];
+  return enterDoor(next, "standard", () => 0.999);
+}
+
+test("Guardian's Rest opens fights with Reflection 2 for 2 rounds", () => {
+  const run = fightAfterDrinking("guardian");
+  assert.deepEqual(run.combat.statuses, [{ id: "reflection", mods: { reflect: 2 }, rounds: 2 }]);
+});
+
+test("Toxic Goop and Histamine Spray put their status on whatever the player attacks", () => {
+  for (const [potion, status, mods] of [
+    ["goop", "plagued", { plagued: 2 }],
+    ["histamine", "itchy", { itchy: 3 }],
+  ]) {
+    const run = fightAfterDrinking(potion);
+    run.combat.enemies = [foe("rabbit"), foe("rabbit", { n: 1 })];
+    const [first] = resolveRound(run, "lunge", "rabbit-0", never);
+    const [hit, missed] = first.run.combat.enemies;
+    assert.deepEqual(hit.statuses, [{ id: status, rounds: 3, mods }]);
+    assert.deepEqual(missed.statuses, []);
+    const [swept] = resolveRound(run, "sweep", null, never);
+    assert.ok(swept.run.combat.enemies.every((e) => e.statuses.length === 1));
+  }
+});
+
+test("each Tier 1 boss can be picked", () => {
+  const bossAt = (rng) => {
+    const run = createRun("T", "spearman");
+    Object.assign(run, { screen: "room", level: 6, room: { done: true }, combat: null });
+    return proceed(run, rng).combat.enemies[0].type;
+  };
+  assert.equal(
+    bossAt(() => 0),
+    "treant",
+  );
+  assert.equal(bossAt(never), "ivy");
+});
+
+test("the ivy's needles and vines deal 1 and leave Itchy 3 or Plagued 3", () => {
+  for (const [roll, id] of [
+    [0, "itchy"],
+    [0.3, "plagued"],
+  ]) {
+    const run = fight([foe("ivy")]);
+    const end = last(resolveRound(run, "prepare", null, () => roll));
+    assert.deepEqual(end.combat.statuses.find((s) => s.id === id).mods, { [id]: 3 });
+    assert.equal(end.hp, 17);
+  }
+});
+
+test("an enemy never repeats a debuff the player has, but can add a different one", () => {
+  const run = fight([foe("ivy")]);
+  run.combat.statuses = [{ id: "itchy", rounds: 2 }];
+  const options = validActions(run.combat.enemies[0], run);
+  assert.ok(!options.includes("grapple"));
+  assert.ok(options.includes("toxicShot"));
+});
+
+test("chum gives every ally +75% crit for three rounds", () => {
+  const run = fight([foe("orca"), foe("jellyfish", { attack: 0 })]);
+  // 0.4 picks Chum Bucket from the orca's three moves
+  const end = last(resolveRound(run, "prepare", null, () => 0.4));
+  for (const e of end.combat.enemies)
+    assert.deepEqual(
+      e.statuses.find((s) => s.id === "chum"),
+      { id: "chum", rounds: 2 },
+    );
+});
+
+test("Wiggle Wiggle summons a jellyfish, up to three enemies", () => {
+  const run = fight([foe("orca")]);
+  let next = last(resolveRound(run, "prepare", null, never));
+  assert.deepEqual(
+    next.combat.enemies.map((e) => e.name),
+    ["orca", "Jellyfish A"],
+  );
+  next.hp = 18;
+  next = last(resolveRound(next, "prepare", null, never));
+  assert.equal(next.combat.enemies.length, RULES.maxEnemies);
+  assert.equal(new Set(next.combat.enemies.map((e) => e.uid)).size, RULES.maxEnemies);
+  assert.ok(!validActions(next.combat.enemies[0], next).includes("wiggle"));
+});
+
+const room = (type, offers, extra = {}) => Object.assign(createRun("T", "spearman"), { screen: "room", level: 3, combat: null, room: { type, done: false, offers, messages: [] }, ...extra });
+
+test("a Small Chest offers two relics and only one can be taken", () => {
+  const run = createRun("T", "spearman");
+  Object.assign(run, { screen: "doorways", doors: ["chest"] });
+  const open = enterDoor(run, "chest");
+  assert.equal(new Set(open.room.offers).size, 2);
+  const [first, second] = open.room.offers;
+  const taken = takeRelic(open, first);
+  assert.deepEqual(taken.relics, [first]);
+  assert.equal(takeRelic(taken, second), taken);
+});
+
+test("the new minor relics only appear from Tier 2", () => {
+  const offered = (tier) => {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) {
+      const run = createRun("T", "spearman");
+      Object.assign(run, { tier, screen: "doorways", doors: ["chest"] });
+      for (const id of enterDoor(run, "chest").room.offers) seen.add(id);
+    }
+    return ["silveredDagger", "eyeglass", "ironBracer"].filter((id) => seen.has(id)).length;
+  };
+  assert.equal(offered(1), 0);
+  assert.equal(offered(2), 3);
+});
+
+test("Alchemist's Tonic blocks debuffs for the next 2 events, though the hit still lands", () => {
+  const drunk = drinkPotion(room("potion", ["tonic"]), "tonic");
+  const run = fight([foe("ivy")], { buffs: drunk.buffs });
+  const end = last(resolveRound(run, "prepare", null, () => 0));
+  assert.equal(end.hp, 17);
+  assert.ok(!end.combat.statuses.some((s) => s.id === "itchy"));
+  completeEvent(drunk);
+  assert.equal(drunk.buffs.length, 1);
+  completeEvent(drunk);
+  assert.equal(drunk.buffs.length, 0);
+});
+
+test("Phoenix Tear heals fully and removes active buffs but keeps relics", () => {
+  const run = room("potion", ["phoenix"], { hp: 2, relics: ["monocle"] });
+  addBuff(run, { id: "ember", name: "Ember", text: "+3 Attack", mods: { attack: 3 }, duration: 2 });
+  const end = drinkPotion(run, "phoenix");
+  assert.equal(end.hp, 18);
+  assert.deepEqual(end.buffs, []);
+  assert.deepEqual(end.relics, ["monocle"]);
 });

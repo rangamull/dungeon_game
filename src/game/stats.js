@@ -6,7 +6,7 @@ export const STAT_KEYS = ["maxVitality", "shield", "attack", "crit", "regen"];
 export const statusMods = (status) => status.mods ?? STATUSES[status.id].mods;
 
 function addMods(total, mods = {}) {
-  // Mods that are not stats (susceptible) are applied where damage is dealt.
+  // Mods that are not stats (susceptible, reflect and so on) are applied where damage is dealt.
   for (const key of Object.keys(mods)) if (key in total) total[key] += mods[key];
 }
 
@@ -25,14 +25,25 @@ export function playerStats(run) {
   return floor(total);
 }
 
-const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", crit: "Crit", regen: "Regen", susceptible: "damage from attacks" };
+const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", crit: "Crit", regen: "Regen" };
+
+// Mods that are not plain stats are described in words.
+const EFFECTS = {
+  susceptible: (v) => `+${v} damage from attacks`,
+  flinch: () => "misses the next turn",
+  reflect: (v) => `reflects up to ${v} damage`,
+  plagued: (v) => `${v} damage each turn`,
+  itchy: (v) => `${v} damage each turn, reduced by half of Shield`,
+};
 
 export const describeMods = (mods) =>
   Object.entries(mods)
-    .map(([k, v]) => `${v > 0 ? "+" : "−"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
+    .map(([k, v]) => EFFECTS[k]?.(v) ?? `${v > 0 ? "+" : "−"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
     .join(", ");
 
-export const extraDamageTaken = (statuses) => statuses.reduce((sum, s) => sum + (statusMods(s).susceptible ?? 0), 0);
+export const statusTotal = (statuses, key) => statuses.reduce((sum, s) => sum + (statusMods(s)[key] ?? 0), 0);
+
+export const extraDamageTaken = (statuses) => statusTotal(statuses, "susceptible");
 
 export function enemyStats(enemy) {
   const total = { maxVitality: enemy.maxVitality, shield: enemy.shield, attack: enemy.attack, crit: enemy.crit, regen: 0 };

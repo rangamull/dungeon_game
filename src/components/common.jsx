@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { POTIONS, RELICS, STATUSES } from "../data/config.js";
 import { describeMods, playerStats, statusMods } from "../game/stats.js";
 
@@ -23,23 +24,46 @@ export function HpBar({ hp, max }) {
   );
 }
 
+const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
+
+// Each label is a button; pressing it shows or hides what it does.
 export function Statuses({ statuses, buffs = [] }) {
+  const [openKey, setOpenKey] = useState(null);
+  const chips = [
+    ...statuses.map((s) => {
+      const def = STATUSES[s.id];
+      return {
+        key: `status-${s.id}`,
+        kind: def.buff ? "buff" : "debuff",
+        label: `${def.icon} ${def.name}${def.mods.flinch ? "" : ` ${s.rounds}`}`,
+        title: def.name,
+        text: `${def.desc} Effect: ${describeMods(statusMods(s))}.${def.mods.flinch ? "" : ` ${plural(s.rounds, "round")} left.`}`,
+      };
+    }),
+    ...buffs.map((b) => ({
+      key: `buff-${b.id}`,
+      kind: "buff",
+      label: `${b.text} · ${b.remaining} lvl`,
+      title: b.name,
+      text: `${b.text} from the ${b.name}. ${plural(b.remaining, "level")} left.`,
+    })),
+  ];
+  const open = chips.find((chip) => chip.key === openKey);
+  const close = (event) => event.key === "Escape" && setOpenKey(null);
+
   return (
     <div className="statuses">
-      {statuses.map((s) => {
-        const def = STATUSES[s.id];
-        const tip = `${def.name}: ${describeMods(statusMods(s))} (${s.rounds} round${s.rounds > 1 ? "s" : ""})`;
-        return (
-          <span key={s.id} className={def.buff ? "chip buff" : "chip debuff"} title={tip}>
-            {def.icon} {def.name} {s.rounds}
-          </span>
-        );
-      })}
-      {buffs.map((b) => (
-        <span key={b.id} className="chip buff" title={`${b.name}: ${b.text}`}>
-          {b.text} · {b.remaining} lvl
-        </span>
+      {chips.map((chip) => (
+        <button type="button" key={chip.key} className={`chip ${chip.kind}`} aria-expanded={chip.key === openKey} onClick={() => setOpenKey(chip.key === openKey ? null : chip.key)} onKeyDown={close}>
+          {chip.label}
+        </button>
       ))}
+      {open && (
+        <div className="chip-info" role="status">
+          <b>{open.title}</b>
+          <p>{open.text}</p>
+        </div>
+      )}
     </div>
   );
 }

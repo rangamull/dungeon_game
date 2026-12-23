@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { beginBossFight, createRun, createTier2Run, descend, drinkPotion, enterDoor, proceed } from "./game/run.js";
+import { beginBossFight, chooseRelic, createRun, createTier2Run, descend, drinkPotion, enterDoor, proceed, takeRelic } from "./game/run.js";
 import CombatScreen from "./screens/CombatScreen.jsx";
-import { BossIntroScreen, DoorScreen, EndScreen, RoomScreen, TierScreen } from "./screens/OtherScreens.jsx";
+import { BossIntroScreen, DoorScreen, EndScreen, RewardScreen, RoomScreen, TierScreen } from "./screens/OtherScreens.jsx";
 import TitleScreen from "./screens/TitleScreen.jsx";
 
 const SAVE_KEY = "verdant-depths-save-v1";
@@ -62,9 +62,10 @@ export default function App() {
   }
   if (saved.screen === "doorways") return <DoorScreen run={saved} onEnter={(type) => go(enterDoor(saved, type))} />;
   if (saved.screen === "room") {
-    return <RoomScreen run={saved} onDrink={(id) => go(drinkPotion(saved, id))} onProceed={() => go(proceed(saved))} />;
+    return <RoomScreen run={saved} onDrink={(id) => go(drinkPotion(saved, id))} onTake={(id) => go(takeRelic(saved, id))} onProceed={() => go(proceed(saved))} />;
   }
   if (saved.screen === "bossintro") return <BossIntroScreen run={saved} onContinue={() => go(beginBossFight(saved))} />;
+  if (saved.screen === "reward") return <RewardScreen run={saved} onChoose={(id) => go(chooseRelic(saved, id))} />;
   if (saved.screen === "tierclear") return <TierScreen run={saved} onDescend={() => go(descend(saved))} />;
   return (
     <EndScreen

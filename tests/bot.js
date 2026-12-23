@@ -2,11 +2,14 @@
 // and keeps the action that did best. It never sees the game's real upcoming rolls or enemy moves.
 import { CLASS_LOGIC } from "../src/game/characterClass/index.js";
 import { resolveRound } from "../src/game/combat.js";
-import { beginBossFight, createRun, descend, drinkPotion, enterDoor, proceed } from "../src/game/run.js";
+import { isFlinched } from "../src/game/combatRules.js";
+import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor, proceed, takeRelic } from "../src/game/run.js";
 import { playerStats } from "../src/game/stats.js";
 
 const MAX_ROUNDS = 40;
-const POTION_PREFERENCE = ["insight", "ember", "stone", "hawk", "moss"];
+const RELIC_PREFERENCE = ["kunai", "gauntlet", "tome", "acupuncture", "bloodySash"];
+const POTION_PREFERENCE = ["insight", "ember", "goop", "histamine", "stone", "guardian", "tonic", "hawk", "moss", "phoenix"];
+const MINOR_PREFERENCE = ["silveredDagger", "ironBracer", "eyeglass", "cake", "rustyDagger", "monocle", "brokenShield", "injectable", "bandaid", "sewingKit"];
 
 // Small seeded generator, so a simulation can be repeated exactly.
 export function seeded(seed) {
@@ -24,7 +27,8 @@ const quiet = (run) => ({ ...run, combat: { ...run.combat, log: [] } });
 const act = (run, [action, target], rng) => resolveRound(quiet(run), action, target, rng).at(-1).run;
 
 function options(run) {
-  const { enemies } = run.combat;
+  const { enemies, statuses } = run.combat;
+  if (isFlinched(statuses)) return [[null]];
   return Object.entries(CLASS_LOGIC[run.classId].actions).flatMap(([id, action]) => {
     if (action.target === "enemy") return enemies.map((e) => [id, e.uid]);
     if (action.target === "all" && enemies.length < 2) return [];
@@ -78,6 +82,13 @@ export function chooseDoor(run) {
   return order.find((door) => run.doors.includes(door));
 }
 
+function useRoom(run) {
+  const offered = (list) => list.find((id) => run.room.offers.includes(id));
+  if (run.room.type === "chest") return takeRelic(run, offered(MINOR_PREFERENCE));
+  const hurt = run.hp / playerStats(run).maxVitality < 0.5;
+  return drinkPotion(run, offered(hurt ? ["phoenix", ...POTION_PREFERENCE] : POTION_PREFERENCE));
+}
+
 export function playRun(seed, rollouts) {
   const dice = seeded(seed * 2 + 1);
   const imagination = seeded(seed * 2 + 2);
@@ -91,15 +102,16 @@ export function playRun(seed, rollouts) {
     } else if (run.screen === "bossintro") {
       if (run.tier === 2) finalBoss = { level: run.charLevel, ...playerStats(run) };
       run = beginBossFight(run);
+    } else if (run.screen === "reward") {
+      run = chooseRelic(
+        run,
+        RELIC_PREFERENCE.find((id) => run.relicChoices.includes(id)),
+      );
     } else if (run.screen === "tierclear") {
       clearedTier1 = true;
       run = descend(run, dice);
     } else if (run.screen === "doorways") run = enterDoor(run, chooseDoor(run), dice);
-    else if (run.screen === "room" && !run.room.done)
-      run = drinkPotion(
-        run,
-        POTION_PREFERENCE.find((id) => run.room.offers.includes(id)),
-      );
+    else if (run.screen === "room" && !run.room.done) run = useRoom(run);
     else run = proceed(run, dice);
   }
   const won = run.screen === "victory";

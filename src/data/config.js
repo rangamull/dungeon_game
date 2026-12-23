@@ -3,12 +3,17 @@
 export const RULES = {
   expPerLevel: 3,
   critMultiplier: 1.5,
+  // Crit above 100% is the chance for a critical hit to double the damage instead.
+  doubleCritMultiplier: 2,
+  relicChoiceCount: 2, // Major Relics offered after a boss
   finalLevel: 7, // levels per tier
   finalTier: 2,
+  maxEnemies: 3, // a summon needs a free slot
   enemyCritCap: 15, // base crit limit for enemies without critSpecialist
   levelUpHeal: 0.25, // share of Max Vitality, rounded up
   doorwayCount: 3,
-  potionOfferCount: 2,
+  potionOfferCount: 3,
+  chestOfferCount: 2, // Minor Relics offered by a Small Chest; take one
   potionDuration: 2, // dungeon levels
 };
 
@@ -40,27 +45,31 @@ export const CLASSES = {
 export const STATUSES = {
   prepare: {
     name: "Prepare",
+    desc: "Gathering strength for the next strike.",
     icon: "⚔",
     buff: true,
-    mods: { crit: 100 },
+    mods: { crit: 85 },
     rounds: 2,
   },
   hops: {
     name: "Bunny Hops",
+    desc: "An excited ally makes this enemy far more likely to crit.",
     icon: "➚",
     buff: true,
-    mods: { crit: 50 },
+    mods: { crit: 75 },
     rounds: 2,
   },
   tinker: {
     name: "Tinker",
+    desc: "Makeshift armour blocks more of each hit.",
     icon: "🛡",
     buff: true,
     mods: { shield: 2 },
-    rounds: 3,
+    rounds: 2,
   },
   drink: {
     name: "Drink",
+    desc: "A swig of brew makes attacks hit harder.",
     icon: "⚗",
     buff: true,
     mods: { attack: 2 },
@@ -68,20 +77,23 @@ export const STATUSES = {
   },
   barkskin: {
     name: "Barkskin",
+    desc: "Toughened bark blocks more of each hit.",
     icon: "🛡",
     buff: true,
     mods: { shield: 1 },
-    rounds: 3,
+    rounds: 2,
   },
   seedspin: {
     name: "Seed Spin",
+    desc: "Tangled in seeds: weaker attacks and weaker defence.",
     icon: "☠",
     buff: false,
-    mods: { attack: -2, shield: -2 },
+    mods: { attack: -2, shield: -1 },
     rounds: 3,
   },
   zapped: {
     name: "Zapped",
+    desc: "Electrified: every incoming attack hits harder. Shield still blocks.",
     icon: "⚡",
     buff: false,
     mods: { susceptible: 5 },
@@ -89,6 +101,7 @@ export const STATUSES = {
   },
   clamped: {
     name: "Clamp Shut",
+    desc: "Shell shut tight, blocking much more of each hit.",
     icon: "🛡",
     buff: true,
     mods: { shield: 5 },
@@ -96,6 +109,7 @@ export const STATUSES = {
   },
   breath: {
     name: "Deep Breath",
+    desc: "A deep breath steadies both attack and defence.",
     icon: "○",
     buff: true,
     mods: { attack: 2, shield: 1 },
@@ -103,6 +117,7 @@ export const STATUSES = {
   },
   warcry: {
     name: "War Cry",
+    desc: "Rallied to hit harder.",
     icon: "⚔",
     buff: true,
     mods: { attack: 4 },
@@ -110,6 +125,7 @@ export const STATUSES = {
   },
   ward: {
     name: "Coral Ward",
+    desc: "Protected by living coral.",
     icon: "🛡",
     buff: true,
     mods: { shield: 3 },
@@ -117,6 +133,7 @@ export const STATUSES = {
   },
   siren: {
     name: "Siren Song",
+    desc: "Entranced: weaker attacks and easier to hurt.",
     icon: "♪",
     buff: false,
     mods: { attack: -3, susceptible: 1 },
@@ -124,9 +141,50 @@ export const STATUSES = {
   },
   undertow: {
     name: "Undertow",
+    desc: "Dragged off balance: easier to hit and less likely to crit.",
     icon: "≈",
     buff: false,
     mods: { shield: -1, crit: -50 },
+    rounds: 3,
+  },
+  chum: {
+    name: "Chum Bucket",
+    desc: "Frenzied by the chum in the water, far more likely to crit.",
+    icon: "➚",
+    buff: true,
+    mods: { crit: 75 },
+    rounds: 3,
+  },
+  flinch: {
+    name: "Flinch",
+    desc: "The chance to strike is lost in fright.",
+    icon: "!",
+    buff: false,
+    mods: { flinch: 1 },
+    rounds: 2,
+  },
+  reflection: {
+    name: "Reflection",
+    desc: "Turns part of each attack back on the attacker, after Shield.",
+    icon: "◇",
+    buff: true,
+    mods: { reflect: 3 },
+    rounds: 3,
+  },
+  plagued: {
+    name: "Plagued",
+    desc: "Sickness gnaws at the end of each turn. Nothing blocks it.",
+    icon: "✣",
+    buff: false,
+    mods: { plagued: 2 },
+    rounds: 3,
+  },
+  itchy: {
+    name: "Itchy",
+    desc: "Frantic scratching hurts at the end of each turn. Only half your Shield helps.",
+    icon: "※",
+    buff: false,
+    mods: { itchy: 3 },
     rounds: 3,
   },
 };
@@ -138,7 +196,7 @@ export const ENEMY_ACTIONS = {
   tinker: { name: "Tinker", type: "selfBuff", status: "tinker" },
   toss: { name: "Toss", type: "attack" },
   drink: { name: "Drink", type: "selfBuff", status: "drink", heal: 2 },
-  barkskin: { name: "Barkskin", type: "selfBuff", status: "barkskin", heal: 3 },
+  barkskin: { name: "Barkskin", type: "selfBuff", status: "barkskin", heal: 2 },
   whomp: { name: "Whomp", type: "attack" },
   // fixedDamage ignores Shield and cannot crit.
   seedSpin: {
@@ -147,6 +205,10 @@ export const ENEMY_ACTIONS = {
     fixedDamage: 1,
     debuff: "seedspin",
   },
+
+  // debuffMods sets the strength of the status this particular move leaves.
+  grapple: { name: "Grapple", type: "attack", fixedDamage: 1, debuff: "itchy", debuffMods: { itchy: 3 } },
+  toxicShot: { name: "Toxic Shot", type: "attack", fixedDamage: 1, debuff: "plagued", debuffMods: { plagued: 3 } },
 
   // Tier 2. attackMod adjusts the attacker's Attack for that hit.
   // allyBuff targets another enemy; teamBuff and teamHeal may also target the user.
@@ -176,6 +238,9 @@ export const ENEMY_ACTIONS = {
   },
   coralWard: { name: "Coral Ward", type: "teamBuff", status: "ward" },
   soothingTide: { name: "Soothing Tide", type: "teamHeal", heal: 5 },
+  chomp: { name: "Chomp", type: "attack" },
+  chumBucket: { name: "Chum Bucket", type: "teamBuff", status: "chum", all: true }, // all: every ally at once
+  wiggle: { name: "Wiggle Wiggle", type: "summon", summon: "jellyfish" },
 };
 
 export const ENEMIES = {
@@ -229,6 +294,16 @@ export const ENEMIES = {
     crit: 15,
     actions: ["barkskin", "whomp", "seedSpin"],
   },
+  ivy: {
+    name: "Swarm of Ivy",
+    sprite: "ivy",
+    boss: true,
+    maxVitality: 32,
+    shield: 2,
+    attack: 7,
+    crit: 15,
+    actions: ["grapple", "toxicShot", "barkskin", "whomp"],
+  },
 };
 
 // Tier 2 (the Reef). Tuned up after playtesting: about +30% Vitality and +15% Attack and Shield on the first pass.
@@ -280,6 +355,16 @@ Object.assign(ENEMIES, {
     crit: 9,
     actions: ["tailSlap", "sirenSong", "undertow", "coralWard", "soothingTide"],
   },
+  orca: {
+    name: "Orcish Orca",
+    sprite: "orca",
+    boss: true,
+    maxVitality: 75,
+    shield: 3,
+    attack: 12,
+    crit: 15,
+    actions: ["chomp", "chumBucket", "wiggle"],
+  },
 });
 
 // Mutants are +30% on every stat, rounded down.
@@ -305,7 +390,7 @@ export const TIERS = {
     name: "The Forest",
     standard: [["rabbit", "rabbit"], ["gnome"]],
     mutant: [["mutantRabbit", "mutantRabbit"], ["mutantGnome"]],
-    boss: [["treant"]],
+    boss: [["treant"], ["ivy"]], // one group is picked at random
   },
   2: {
     name: "The Reef",
@@ -317,7 +402,7 @@ export const TIERS = {
       [mutantJelly, mutantJelly, mutantJelly],
       [mutantClam, mutantDiver],
     ],
-    boss: [["merman", "mermaid"]],
+    boss: [["merman", "mermaid"], ["orca"]],
   },
 };
 
@@ -337,11 +422,11 @@ export const EVENTS = {
     door: true,
   },
   tearoom: { name: "Tearoom", desc: "Restore all Vitality.", door: true },
-  potion: { name: "Potion Shelf", desc: "Take 1 of 2 potions.", door: true },
-  chest: { name: "Small Chest", desc: "A random Minor Relic.", door: true },
+  potion: { name: "Potion Shelf", desc: `Take 1 of ${RULES.potionOfferCount} potions.`, door: true },
+  chest: { name: "Small Chest", desc: `Take 1 of ${RULES.chestOfferCount} Minor Relics.`, door: true },
   boss: {
     name: "Boss Fight",
-    desc: "+3 EXP and a Major Relic.",
+    desc: "+3 EXP and your choice of Major Relic.",
     fight: true,
     exp: 3,
   },
@@ -352,9 +437,17 @@ export const POTIONS = {
   moss: { name: "Moss Potion", text: "+10% Regen", mods: { regen: 10 } },
   ember: { name: "Ember Potion", text: "+3 Attack", mods: { attack: 3 } },
   hawk: { name: "Hawk Potion", text: "+25% Crit Chance", mods: { crit: 25 } },
+  // opening: a status the user starts each fight with. onAttack: a status the user's attacks put on their targets.
+  guardian: { name: "Guardian's Rest", text: "Start fights with Reflection 2 for 2 rounds", opening: { status: "reflection", mods: { reflect: 2 }, rounds: 2 } },
+  goop: { name: "Toxic Goop", text: "Your attacks apply Plagued 2", onAttack: { status: "plagued", mods: { plagued: 2 } } },
+  histamine: { name: "Histamine Spray", text: "Your attacks apply Itchy 3", onAttack: { status: "itchy", mods: { itchy: 3 } } },
+  // immunity: enemy debuffs do not stick. restore: full heal and drop every active buff.
+  tonic: { name: "Alchemist's Tonic", text: "Immune to debuffs", immunity: true },
+  phoenix: { name: "Phoenix Tear", text: "Full heal, but removes all active buffs", restore: true },
   insight: { name: "Instant Potion", text: "+1 EXP", exp: 1 },
 };
 
+// minTier: first tier the relic can be found in.
 // mods: passive stats. healAfterFight: after each won fight. onPickup: one-off effects.
 export const RELICS = {
   brokenShield: {
@@ -391,14 +484,16 @@ export const RELICS = {
     name: "Sewing Kit",
     tier: "minor",
     text: "Doubles your buff durations",
+    minTier: 2,
     doublesBuffs: true,
   },
   cake: {
     name: "Chocolate Cake",
     tier: "minor",
-    text: "Full heal, +2 Attack until the end of the next event",
+    text: "Heal 50% of Max Vitality, +2 Attack until the end of the next event",
+    minTier: 2,
     onPickup: {
-      fullHeal: true,
+      heal: 0.5, // share of Max Vitality, rounded up
       buff: {
         id: "cake",
         name: "Chocolate Cake",
@@ -407,6 +502,16 @@ export const RELICS = {
         duration: 1,
       },
     },
+  },
+  silveredDagger: { name: "Silvered Dagger", tier: "minor", minTier: 2, text: "+2 Attack", mods: { attack: 2 } },
+  eyeglass: { name: "Eyeglass", tier: "minor", minTier: 2, text: "+25% Crit Chance", mods: { crit: 25 } },
+  ironBracer: { name: "Iron Bracer", tier: "minor", minTier: 2, text: "+2 Shield", mods: { shield: 2 } },
+  roids: {
+    name: "Steroid Injection",
+    tier: "minor",
+    text: "+4 Max Vitality & +1 Attack",
+    minTier: 2,
+    mods: { maxVitality: 4, attack: 1 },
   },
   bloodySash: {
     name: "Bloody Sash",

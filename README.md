@@ -32,9 +32,19 @@ Change these if you meant otherwise.
 | Regen                                        | Not applied on the round that wins a fight.                                                                                                 |
 | Fight results                                | A Continue button keeps the combat log readable before moving on.                                                                           |
 
+## Chests and potions
+
+- A Small Chest offers 2 Minor Relics; take 1. Silvered Dagger, Eyeglass and Iron Bracer are only offered from Tier 2.
+- Alchemist's Tonic: immune to enemy debuffs for the next 2 levels. Attacks that carry a debuff still do their damage.
+- Phoenix Tear: full heal and every active buff removed. Relics stay.
+
+## Tier 1 bosses
+
+The boss is picked at random: the Infected Treant or the Swarm of Ivy. The Ivy uses Grapple (1 damage, Itchy 3), Toxic Shot (1 damage, Plagued 3), Barkskin and Whomp. Its Vitality, Shield, Attack and Crit copy the Treant's.
+
 ## Tier 2: the Reef
 
-Fights: 3 Jellyfish, or a Clam and a Pearl Diver. Boss: Merman (offence) and Mermaid (defence and debuffs) together.
+Fights: 3 Jellyfish, or a Clam and a Pearl Diver. The boss is picked at random: Merman (offence) and Mermaid (defence and debuffs) together, or the Orcish Orca.\n\nThe Orca uses Chomp (a plain attack), Chum Bucket (+75% crit for every ally, the round it is used and the next two) and Wiggle Wiggle (summons a Jellyfish, while there are fewer than 3 enemies). A summoned Jellyfish acts from the next round and must be defeated too.
 Enemy stats and move sets are first-pass numbers, not from a spec; tune them in `config.js`.
 
 | Topic                | Choice                                                                                                                                            |
@@ -50,10 +60,35 @@ Enemies pick their moves and targets before the player acts. If an attack would 
 
 ## Balance changes to the original spec
 
-| Topic                   | Now                                                                      |
-| ----------------------- | ------------------------------------------------------------------------ |
-| Crit per level-up point | 2% (was 5%), so a Spearman gains +6% per level.                          |
-| Sweep                   | Attack minus your own Shield, then enemy Shield applies.                 |
-| Prepare                 | +2 Attack plus half your character level (rounded down), and +100% Crit. |
+| Topic                   | Now                                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Crit per level-up point | 2% (was 5%), so a Spearman gains +6% per level.                                                 |
+| Sweep                   | Attack minus your own Shield, then enemy Shield applies.                                        |
+| Prepare                 | +2 Attack plus half your character level (rounded down), and the Crit bonus set in `config.js`. |
 
 `npm run sim -- --runs=1000 --rollouts=16 --seed=1` shows win rates. Use the same settings before and after a change.
+| Boss reward | Choose 1 of 2 Major Relics. |
+| Crit over 100% | The amount over 100 is the chance for a hit to do 200% instead of 150%. |
+
+## Extra statuses
+
+These work on the player and on enemies, and they come from the potions below and, for Itchy and Plagued, the Swarm of Ivy.
+
+| Status     | Effect                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Flinch     | Misses the next turn, then clears.                                                        |
+| Reflection | Blocks up to its value of what gets past Shield or Parry, and returns it to the attacker. |
+| Plagued    | Takes its value at the end of each of its turns; nothing reduces it.                      |
+| Itchy      | Takes its value, less half its Shield (rounded down), at the end of each of its turns.    |
+
+Reflected and status damage is skipped by the blow that wins the fight. Bloody Sash guards against attacks only, so it does not stop status damage.
+
+## Added potions
+
+Each lasts the next 2 levels, like the other buff potions.
+
+| Potion          | Effect                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Guardian's Rest | Every fight opens with Reflection 2 for 2 rounds.                                              |
+| Toxic Goop      | Lunge and Sweep apply Plagued 2 to each target. Hitting again refreshes it; it does not stack. |
+| Histamine Spray | The same with Itchy 3. Half the enemy's Shield reduces the itch.                               |

@@ -34,22 +34,19 @@ export function createRun(name, classId, rng = Math.random) {
   return run;
 }
 
+// Statuses the player's active buffs grant at the start of a fight.
+const openingStatuses = (run) => run.buffs.flatMap(({ opening }) => (opening ? [{ id: opening.status, mods: opening.mods, rounds: opening.rounds * durationFactor(run) }] : []));
+
+export function createEnemy(type, uid, suffix = "") {
+  const def = ENEMIES[type];
+  return { uid, type, name: def.name + suffix, hp: def.maxVitality, maxVitality: def.maxVitality, shield: def.shield, attack: def.attack, crit: def.crit, statuses: [] };
+}
+
 function startFight(run, type, rng) {
   const group = pick(TIERS[run.tier][type], rng);
   const enemies = group.map((id, i) => {
-    const def = ENEMIES[id];
     const suffix = group.filter((g) => g === id).length > 1 ? ` ${"ABC"[i]}` : "";
-    return {
-      uid: `${id}-${i}`,
-      type: id,
-      name: def.name + suffix,
-      hp: def.maxVitality,
-      maxVitality: def.maxVitality,
-      shield: def.shield,
-      attack: def.attack,
-      crit: def.crit,
-      statuses: [],
-    };
+    return createEnemy(id, `${id}-${i}`, suffix);
   });
   run.screen = "combat";
   run.room = null;
@@ -57,7 +54,7 @@ function startFight(run, type, rng) {
     type,
     round: 1,
     enemies,
-    statuses: [],
+    statuses: openingStatuses(run),
     classState: {},
     over: null,
     rewards: [],
@@ -67,9 +64,10 @@ function startFight(run, type, rng) {
 
 const durationFactor = (run) => (run.relics.some((id) => RELICS[id].doublesBuffs) ? 2 : 1);
 
-export function addBuff(run, { id, name, text, mods, duration }) {
+// effects holds anything beyond stat mods, such as a potion's opening or onAttack status.
+export function addBuff(run, { id, name, text, mods, duration, ...effects }) {
   run.buffs = run.buffs.filter((b) => b.id !== id); // same buff refreshes, never stacks
-  run.buffs.push({ id, name, text, mods, remaining: duration * durationFactor(run), fresh: true });
+  run.buffs.push({ id, name, text, mods, ...effects, remaining: duration * durationFactor(run), fresh: true });
 }
 
 export function grantRelic(run, id) {
@@ -78,14 +76,16 @@ export function grantRelic(run, id) {
   run.acquired.push(id);
   withVitalitySync(run, () => run.relics.push(id));
   if (relic.doublesBuffs) for (const b of run.buffs) b.remaining *= 2;
-  if (relic.onPickup?.fullHeal) healPlayer(run, Infinity);
+  if (relic.onPickup?.heal) healPlayer(run, Math.ceil(playerStats(run).maxVitality * relic.onPickup.heal));
   if (relic.onPickup?.buff) addBuff(run, relic.onPickup.buff);
   if (relic.onPickup?.exp) messages.push(...gainExp(run, relic.onPickup.exp));
   return messages;
 }
 
+const relicPool = (run, tier) => Object.keys(RELICS).filter((id) => RELICS[id].tier === tier && (RELICS[id].minTier ?? 1) <= run.tier && !run.acquired.includes(id));
+
 export function randomRelic(run, tier, rng) {
-  const pool = Object.keys(RELICS).filter((id) => RELICS[id].tier === tier && !run.acquired.includes(id));
+  const pool = relicPool(run, tier);
   return pool.length ? pick(pool, rng) : null;
 }
 
@@ -111,10 +111,8 @@ export function winFight(run, rng) {
     if (healed) rewards.push(`Your relics restore ${healed} Vitality.`);
   }
   rewards.push(...gainExp(run, EVENTS[type].exp));
-  if (type === "boss") {
-    const id = randomRelic(run, "major", rng);
-    if (id) rewards.push(...grantRelic(run, id));
-  }
+  // The player picks the boss relic on the next screen.
+  if (type === "boss") run.relicChoices = sample(relicPool(run, "major"), RULES.relicChoiceCount, rng);
   completeEvent(run);
   run.combat.rewards = rewards;
   run.combat.log.push({ kind: "good", text: "Victory!" }, ...rewards.map((text) => ({ kind: "good", text })));
@@ -128,6 +126,17 @@ function rollDoors(rng) {
   );
 }
 
+const screenAfterBoss = (run) => (run.tier === RULES.finalTier ? "victory" : "tierclear");
+
+export function chooseRelic(prev, id) {
+  if (prev.screen !== "reward" || !prev.relicChoices.includes(id)) return prev;
+  const run = structuredClone(prev);
+  run.relicChoices = [];
+  run.combat.rewards.push(...grantRelic(run, id));
+  run.screen = screenAfterBoss(run);
+  return run;
+}
+
 // Leave the current screen once its event is over.
 export function proceed(prev, rng = Math.random) {
   const run = structuredClone(prev);
@@ -139,7 +148,7 @@ export function proceed(prev, rng = Math.random) {
   const finished = run.combat?.over === "victory" || run.room?.done;
   if (!finished) return prev;
   if (run.level === RULES.finalLevel) {
-    run.screen = run.tier === RULES.finalTier ? "victory" : "tierclear";
+    run.screen = run.relicChoices?.length ? "reward" : screenAfterBoss(run);
     return run;
   }
   run.level += 1;
@@ -196,8 +205,12 @@ export function enterDoor(prev, type, rng = Math.random) {
     const healed = healPlayer(run, Infinity);
     room.messages.push(`You drink the warm tea and restore ${healed} Vitality.`);
   } else if (type === "chest") {
-    const id = randomRelic(run, "minor", rng);
-    room.messages.push(...(id ? grantRelic(run, id) : ["The chest is empty."]));
+    room.offers = sample(relicPool(run, "minor"), RULES.chestOfferCount, rng);
+    if (room.offers.length) {
+      room.done = false;
+      return run;
+    }
+    room.messages.push("The chest is empty.");
   } else if (type === "potion") {
     room.done = false;
     room.offers = sample(Object.keys(POTIONS), RULES.potionOfferCount, rng);
@@ -207,14 +220,28 @@ export function enterDoor(prev, type, rng = Math.random) {
   return run;
 }
 
+const canTake = (run, type, id) => run.room?.type === type && run.room.done === false && run.room.offers.includes(id);
+
+export function takeRelic(prev, id) {
+  if (!canTake(prev, "chest", id)) return prev;
+  const run = structuredClone(prev);
+  run.room.done = true;
+  run.room.messages.push(...grantRelic(run, id));
+  completeEvent(run);
+  return run;
+}
+
 export function drinkPotion(prev, id) {
-  if (prev.room?.done !== false || !prev.room.offers.includes(id)) return prev;
+  if (!canTake(prev, "potion", id)) return prev;
   const run = structuredClone(prev);
   const potion = POTIONS[id];
   run.room.done = true;
   run.room.messages.push(`You drink the ${potion.name}: ${potion.text}.`);
   if (potion.exp) run.room.messages.push(...gainExp(run, potion.exp));
-  else addBuff(run, { id, name: potion.name, text: potion.text, mods: potion.mods, duration: RULES.potionDuration });
+  else if (potion.restore) {
+    run.buffs = []; // the same clean slate as entering a new tier
+    healPlayer(run, Infinity);
+  } else addBuff(run, { id, ...potion, duration: RULES.potionDuration });
   completeEvent(run);
   return run;
 }
