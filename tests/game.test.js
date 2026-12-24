@@ -184,7 +184,8 @@ test("a full run reaches the boss and Demo Complete", () => {
   }
   assert.equal(run.screen, "victory");
   assert.equal(run.levelsCleared, 21);
-  assert.equal(run.acquired.filter((id) => ["fairyBottle", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 3);
+  // Tiers 1 and 2 bosses each give a Major Relic; the final boss does not.
+  assert.equal(run.acquired.filter((id) => ["fairyBottle", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 2);
 });
 
 test("a new tier fully heals, drops temporary buffs and keeps relics", () => {
@@ -315,6 +316,18 @@ test("crit above 100% is the chance to double instead", () => {
     { isCrit: true, isDouble: false, damage: 15 },
   );
   assert.equal(rollAttack(10, 100, () => 0).damage, 15);
+});
+
+test("the final boss goes straight to victory, with no Level Up or relic choice", () => {
+  const run = fight([foe("fireDragon", { hp: 1 })], { level: 7, tier: RULES.finalTier, screen: "combat" });
+  run.combat.type = "boss";
+  run.charLevel = 1;
+  run.exp = RULES.expPerLevel - 1; // the boss's EXP would level the character up
+  const won = last(resolveRound(run, "lunge", "fireDragon-0", never));
+  const next = proceed(won);
+  assert.equal(next.screen, "victory");
+  assert.equal(next.levelUp, null);
+  assert.deepEqual(next.relicChoices, []);
 });
 
 test("a beaten boss offers two relics and only one can be taken", () => {

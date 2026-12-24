@@ -121,7 +121,7 @@ export function winFight(run, rng) {
     rewards.push(`You gain ${RULES.divingRods} Divining Rod${RULES.divingRods === 1 ? "" : "s"}.`);
   }
   // The player picks the boss relic on the next screen.
-  if (type === "boss") run.relicChoices = sample(relicPool(run, "major"), RULES.relicChoiceCount, rng);
+  if (type === "boss" && run.tier !== RULES.finalTier) run.relicChoices = sample(relicPool(run, "major"), RULES.relicChoiceCount, rng);
   completeEvent(run);
   run.combat.rewards = rewards;
   run.combat.log.push({ kind: "good", text: "Victory!" }, ...rewards.map((text) => ({ kind: "good", text })));
@@ -166,6 +166,13 @@ export function proceed(prev, rng = Math.random) {
   }
   const finished = run.combat?.over === "victory" || run.room?.done;
   if (!finished) return prev;
+  // The final boss ends the demo: straight to the victory screen, no Level Up screen or Major Relic choice.
+  if (run.combat?.type === "boss" && run.tier === RULES.finalTier) {
+    run.levelUp = null;
+    run.relicChoices = [];
+    run.screen = "victory";
+    return run;
+  }
   // Show the Level Up screen first; finishLevelUp carries on from here.
   if (run.levelUp) {
     run.screen = "levelup";
