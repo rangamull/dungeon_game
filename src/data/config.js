@@ -249,16 +249,17 @@ export const STATUSES = {
 };
 
 export const ENEMY_ACTIONS = {
-  hops: { name: "Bunny Hops", type: "allyBuff", status: "hops" },
-  bounce: { name: "Bunny Bounce", type: "attack" },
-  graze: { name: "Graze", type: "heal", heal: 3 },
-  tinker: { name: "Tinker", type: "selfBuff", status: "tinker" },
-  toss: { name: "Toss", type: "attack" },
-  drink: { name: "Drink", type: "selfBuff", status: "drink", heal: 2 },
-  barkskin: { name: "Barkskin", type: "selfBuff", status: "barkskin", heal: 2 },
-  whomp: { name: "Whomp", type: "attack" },
+  hops: { name: "Bunny Hops", type: "allyBuff", status: "hops", desc: "Hops around an ally, making it far more likely to crit." },
+  bounce: { name: "Bunny Bounce", type: "attack", desc: "A quick hop and a strike." },
+  graze: { name: "Graze", type: "heal", heal: 3, desc: "Nibbles at its own wounds, restoring a little Vitality." },
+  tinker: { name: "Tinker", type: "selfBuff", status: "tinker", desc: "Improvises armour, gaining Shield for a few rounds." },
+  toss: { name: "Toss", type: "attack", desc: "Hurls something at the target." },
+  drink: { name: "Drink", type: "selfBuff", status: "drink", heal: 2, desc: "Takes a swig of brew: restores a little Vitality and hits harder." },
+  barkskin: { name: "Barkskin", type: "selfBuff", status: "barkskin", heal: 2, desc: "Hardens its bark, gaining Shield and restoring a little Vitality." },
+  whomp: { name: "Whomp", type: "attack", desc: "A heavy blow." },
   // fixedDamage ignores Shield and cannot crit.
   seedSpin: {
+    desc: "A spinning burst that ignores Shield and cannot crit. The target is Seed Spun: weaker attacks and defence.",
     name: "Seed Spin",
     type: "attack",
     fixedDamage: 1,
@@ -266,55 +267,57 @@ export const ENEMY_ACTIONS = {
   },
 
   // debuffMods sets the strength of the status this particular move leaves.
-  grapple: { name: "Grapple", type: "attack", fixedDamage: 1, debuff: "itchy", debuffMods: { itchy: 3 } },
-  toxicShot: { name: "Toxic Shot", type: "attack", fixedDamage: 1, debuff: "plagued", debuffMods: { plagued: 3 } },
+  grapple: { name: "Grapple", type: "attack", fixedDamage: 1, debuff: "itchy", debuffMods: { itchy: 3 }, desc: "Grabs hold of the target. Ignores Shield and cannot crit, and leaves it Itchy." },
+  toxicShot: { name: "Toxic Shot", type: "attack", fixedDamage: 1, debuff: "plagued", debuffMods: { plagued: 3 }, desc: "A poisoned shot that ignores Shield and cannot crit, leaving the target Plagued." },
 
   // Tier 2. attackMod adjusts the attacker's Attack for that hit.
   // allyBuff targets another enemy; teamBuff and teamHeal may also target the user.
-  sting: { name: "Sting", type: "attack" },
-  zap: { name: "Zap", type: "attack", fixedDamage: 1, debuff: "zapped" },
-  pulse: { name: "Pulse", type: "heal", heal: 3 },
-  snap: { name: "Snap", type: "attack" },
-  clamp: { name: "Clamp Shut", type: "selfBuff", status: "clamped" },
-  harpoon: { name: "Harpoon", type: "attack" },
-  breath: { name: "Deep Breath", type: "selfBuff", status: "breath", heal: 2 },
-  pearl: { name: "Pearl Gift", type: "teamHeal", heal: 4 },
-  trident: { name: "Trident Thrust", type: "attack" },
-  riptide: { name: "Riptide Slash", type: "attack", attackMod: 3 },
-  warCry: { name: "War Cry", type: "teamBuff", status: "warcry" },
-  tailSlap: { name: "Tail Slap", type: "attack" },
+  sting: { name: "Sting", type: "attack", desc: "A quick jab." },
+  zap: { name: "Zap", type: "attack", fixedDamage: 1, debuff: "zapped", desc: "A jolt that ignores Shield and cannot crit, leaving the target Zapped." },
+  pulse: { name: "Pulse", type: "heal", heal: 3, desc: "Restores a little of its own Vitality." },
+  snap: { name: "Snap", type: "attack", desc: "A snapping bite." },
+  clamp: { name: "Clamp Shut", type: "selfBuff", status: "clamped", desc: "Shuts tight, gaining a lot of Shield for a few rounds." },
+  harpoon: { name: "Harpoon", type: "attack", desc: "A barbed spear thrust." },
+  breath: { name: "Deep Breath", type: "selfBuff", status: "breath", heal: 2, desc: "A deep breath that steadies its attack and defence, and restores a little Vitality." },
+  pearl: { name: "Pearl Gift", type: "teamHeal", heal: 4, desc: "Restores Vitality to an ally, or to itself." },
+  trident: { name: "Trident Thrust", type: "attack", desc: "A thrust with a trident." },
+  riptide: { name: "Riptide Slash", type: "attack", attackMod: 3, desc: "A heavier strike, with extra Attack." },
+  warCry: { name: "War Cry", type: "teamBuff", status: "warcry", desc: "Rallies its allies, who hit harder for a few rounds." },
+  tailSlap: { name: "Tail Slap", type: "attack", desc: "A sweeping blow from the tail." },
   sirenSong: {
+    desc: "A hypnotic song that ignores Shield and cannot crit. The target is Entranced: weaker attacks and easier to hurt.",
     name: "Siren Song",
     type: "attack",
     fixedDamage: 1,
     debuff: "siren",
   },
   undertow: {
+    desc: "A weaker strike that drags the target off balance, leaving it easier to hit and less likely to crit.",
     name: "Undertow",
     type: "attack",
     attackMod: -2,
     debuff: "undertow",
   },
-  coralWard: { name: "Coral Ward", type: "teamBuff", status: "ward" },
-  soothingTide: { name: "Soothing Tide", type: "teamHeal", heal: 5 },
-  chomp: { name: "Chomp", type: "attack" },
-  chumBucket: { name: "Chum Bucket", type: "teamBuff", status: "chum", all: true }, // all: every ally at once
-  wiggle: { name: "Wiggle Wiggle", type: "summon", summon: "jellyfish" },
+  coralWard: { name: "Coral Ward", type: "teamBuff", status: "ward", desc: "Coral grows around its allies, adding Shield." },
+  soothingTide: { name: "Soothing Tide", type: "teamHeal", heal: 5, desc: "Restores a good amount of Vitality to an ally, or to itself." },
+  chomp: { name: "Chomp", type: "attack", desc: "A bite." },
+  chumBucket: { name: "Chum Bucket", type: "teamBuff", status: "chum", all: true, desc: "Tips chum into the water, making every ally far more likely to crit." }, // all: every ally at once
+  wiggle: { name: "Wiggle Wiggle", type: "summon", summon: "jellyfish", desc: "Summons a Jellyfish to join the fight." },
 
   // Tier 3. allyOnly: cannot target the user.
   // sacrifice: destroys an ally to restore all Vitality, only once Vitality is down to maxHpShare.
-  flameBoost: { name: "Flame Boost", type: "allyBuff", status: "flameboost" },
-  lifeSpark: { name: "Life Spark", type: "teamHeal", heal: 8, allyOnly: true },
-  sharpen: { name: "Sharpen", type: "selfBuff", status: "sharpen" },
-  fireball: { name: "Fireball", type: "attack", attackMod: 2 },
-  barrier: { name: "Barrier", type: "selfBuff", status: "barrier" },
-  summonPixie: { name: "Summon Flame Pixie", type: "summon", summon: "flamePixie" },
-  flameRite: { name: "Flame Rite", type: "sacrifice", maxHpShare: 0.6 },
+  flameBoost: { name: "Flame Boost", type: "allyBuff", status: "flameboost", desc: "Wreathes an ally in flame, boosting its Attack and Shield." },
+  lifeSpark: { name: "Life Spark", type: "teamHeal", heal: 8, allyOnly: true, desc: "Restores a lot of Vitality to an ally. Cannot heal itself." },
+  sharpen: { name: "Sharpen", type: "selfBuff", status: "sharpen", desc: "Hones its edges, adding Attack and crit chance." },
+  fireball: { name: "Fireball", type: "attack", attackMod: 2, desc: "A fiery blast with extra Attack." },
+  barrier: { name: "Barrier", type: "selfBuff", status: "barrier", desc: "Raises a Barrier that stops the next damage, along with its effects." },
+  summonPixie: { name: "Summon Flame Pixie", type: "summon", summon: "flamePixie", desc: "Summons a Flame Pixie to join the fight." },
+  flameRite: { name: "Flame Rite", type: "sacrifice", maxHpShare: 0.6, desc: "Destroys an ally to fully restore its own Vitality, once it is badly hurt." },
   // selfStatus: a buff the attacker gains as it attacks. primes: the debuff its next attack will carry.
-  fireBreath: { name: "Fire Breath", type: "attack", selfStatus: "emberhide" },
-  deadlyClaws: { name: "Deadly Claws", type: "selfBuff", status: "deadlyClaws", primes: "plagued" },
+  fireBreath: { name: "Fire Breath", type: "attack", selfStatus: "emberhide", desc: "A blast of flame that also leaves the attacker with Ember Hide." },
+  deadlyClaws: { name: "Deadly Claws", type: "selfBuff", status: "deadlyClaws", primes: "plagued", desc: "Venom coats its claws, so its next attack leaves the target Plagued." },
   // once: one use per fight, taken as soon as Vitality is down to maxHpShare.
-  summonElemental: { name: "Summon Fire Elemental", type: "summon", summon: "fireElemental", once: true, maxHpShare: 0.5 },
+  summonElemental: { name: "Summon Fire Elemental", type: "summon", summon: "fireElemental", once: true, maxHpShare: 0.5, desc: "Summons a Fire Elemental to join the fight. Only once per fight." },
 };
 
 export const ENEMIES = {

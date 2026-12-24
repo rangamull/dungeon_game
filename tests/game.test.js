@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLASSES, ENEMIES, RULES, STATUSES } from "../src/data/config.js";
+import { CLASSES, ENEMIES, ENEMY_ACTIONS, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
@@ -13,6 +13,7 @@ const last = (frames) => frames.at(-1).run;
 function fight(enemies, overrides = {}) {
   const run = createRun("T", "spearman", () => 0);
   run.combat.enemies = enemies;
+  delete run.combat.intents; // planned for the enemies createRun made, not these
   return Object.assign(run, overrides);
 }
 const foe = (type, extra = {}) => ({ uid: `${type}-${extra.n ?? 0}`, type, name: type, hp: 50, maxVitality: 50, shield: 0, attack: 6, crit: 0, statuses: [], ...extra });
@@ -524,6 +525,7 @@ const regenHeal = (bonus = 0) => Math.ceil((cootHp * (cootRegen + bonus)) / 100)
 const coot = (enemies, overrides = {}) => {
   const run = createRun("C", "oldcoot", () => 0);
   run.combat.enemies = enemies;
+  delete run.combat.intents; // planned for the enemies createRun made, not these
   return Object.assign(run, overrides);
 };
 
@@ -602,6 +604,7 @@ test("the Fire Dragon summons its Fire Elemental once, at half Vitality", () => 
   assert.ok(!validActions(dragon, run).includes("summonElemental"));
   dragon.hp = Math.floor(dragon.maxVitality / 2);
   assert.equal(planEnemyTurns(run, never)[0].action, "summonElemental");
+  delete run.combat.intents; // set up after the round was planned, so plan again
   const next = last(resolveRound(run, "prepare", null, never));
   assert.equal(next.combat.enemies[1].name, "Fire Elemental");
   next.combat.enemies = [next.combat.enemies[0]]; // even once the elemental has fallen
@@ -613,6 +616,7 @@ test("Deadly Claws puts Plague on the next attack only", () => {
   run.combat.enemies[0].statuses = [{ id: "deadlyClaws", rounds: 99 }];
   run.combat.enemies[0].shield = 0;
   run.hp = 200;
+  delete run.combat.intents;
   const next = last(resolveRound(run, "prepare", null, never));
   assert.ok(next.combat.statuses.some((s) => s.id === "plagued"));
   assert.ok(!next.combat.enemies[0].statuses.some((s) => s.id === "deadlyClaws"));
@@ -635,9 +639,23 @@ test("a Flame Rite with no ally left makes the caster flinch", () => {
   run.combat.enemies[1].shield = 0;
   // Make the Rite the only choice, then kill its target before it is cast.
   run.combat.enemies[0].statuses = [{ id: "barrier", rounds: 3 }];
+  delete run.combat.intents;
   assert.equal(planEnemyTurns(run, never)[0].action, "flameRite");
   const next = last(resolveRound(run, "lunge", "pixie", never));
   assert.equal(next.combat.enemies.length, 1);
   assert.equal(next.combat.enemies[0].hp, 10);
   assert.ok(next.combat.enemies[0].statuses.some((s) => s.id === "flinch"));
+});
+
+test("the moves shown before a round are the ones the enemies carry out", () => {
+  const run = fight([foe("rabbit")]);
+  run.combat.intents = planEnemyTurns(run, () => 0.5);
+  const [{ action: planned }] = run.combat.intents;
+  assert.ok(planned, "the rabbit has a move to show");
+  // Rolls that would plan something else must not change what is shown and carried out.
+  const end = last(resolveRound(run, "lunge", "rabbit-0", () => 0.999));
+  assert.ok(end.combat.log.some((l) => l.text.includes(ENEMY_ACTIONS[planned].name)));
+  // The next round's moves are committed at the end of this one.
+  assert.equal(end.combat.intents.length, end.combat.enemies.length);
+  assert.equal(end.combat.intents[0].uid, "rabbit-0");
 });

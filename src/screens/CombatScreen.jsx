@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HpBar, Relics, StatList, Statuses, withKeys } from "../components/common.jsx";
 import Sprite from "../components/Sprite.jsx";
-import { CLASSES, ENEMIES } from "../data/config.js";
+import { CLASSES, ENEMIES, ENEMY_ACTIONS } from "../data/config.js";
 import { CLASS_LOGIC } from "../game/characterClass/index.js";
 import { resolveRound } from "../game/combat.js";
 import { forecastVitality, isFlinched } from "../game/combatRules.js";
@@ -13,6 +13,7 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
   const [frames, setFrames] = useState([]); // remaining playback frames
   const [view, setView] = useState({ run, fx: {} });
   const [targeting, setTargeting] = useState(null);
+  const [inspectUid, setInspectUid] = useState(null); // enemy whose moves are shown beside the log
   const logRef = useRef(null);
 
   useEffect(() => {
@@ -33,6 +34,11 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
 
   // Previews only while choosing a move: during playback some of the damage has already landed.
   const forecast = (target) => (busy || c.over ? {} : forecastVitality(target));
+
+  // Derived, so the box closes by itself if that enemy falls.
+  const inspected = c.enemies.find((e) => e.uid === inspectUid);
+  // The move this enemy has committed to for the coming round.
+  const intentOf = (uid) => c.intents?.find((i) => i.uid === uid)?.action;
 
   const lines = c.log.length;
   useEffect(() => {
@@ -90,7 +96,7 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
             return (
               <div key={e.uid} className={`fighter foe ${fx.actor === e.uid ? "acting-left" : ""} ${targeting ? "targetable" : ""}`}>
                 {float(e.uid)}
-                <button type="button" className="target" disabled={!targeting || busy} onClick={() => act(targeting, e.uid)} data-enemy={e.uid}>
+                <button type="button" className="target" aria-expanded={inspectUid === e.uid} onClick={() => (targeting ? act(targeting, e.uid) : setInspectUid(inspectUid === e.uid ? null : e.uid))} data-enemy={e.uid}>
                   <span className="footing">
                     <Sprite name={def.sprite} mutant={def.mutant} size={def.boss ? (c.type === "boss" && c.enemies.length > 1 ? 130 : 180) : 96} />
                   </span>
@@ -143,13 +149,26 @@ export default function CombatScreen({ run, onCommit, onProceed }) {
           )}
         </section>
 
-        <section className="panel log" ref={logRef} aria-live="polite" aria-label="Combat log">
-          {withKeys(c.log, (line) => line.text).map(({ item: l, key }) => (
-            <p key={key} className={l.kind}>
-              {l.text}
-            </p>
-          ))}
-        </section>
+        <div className="side">
+          {inspected && (
+            <section className="panel enemy-moves" aria-label={`${inspected.name} moves`}>
+              <h2>{inspected.name}</h2>
+              {ENEMIES[inspected.type].actions.map((id) => (
+                <div key={id} className={`move ${intentOf(inspected.uid) === id ? "intent" : ""}`}>
+                  <b>{ENEMY_ACTIONS[id].name}</b>
+                  <small>{ENEMY_ACTIONS[id].desc}</small>
+                </div>
+              ))}
+            </section>
+          )}
+          <section className="panel log" ref={logRef} aria-live="polite" aria-label="Combat log">
+            {withKeys(c.log, (line) => line.text).map(({ item: l, key }) => (
+              <p key={key} className={l.kind}>
+                {l.text}
+              </p>
+            ))}
+          </section>
+        </div>
       </div>
 
       <section className="panel">

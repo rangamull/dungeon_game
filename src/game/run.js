@@ -1,5 +1,6 @@
 // Run progression. Every exported function takes a run and returns a new one.
 import { CLASSES, ENEMIES, EVENTS, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
+import { planEnemyTurns } from "./enemyAI.js";
 import { gainExp, healPlayer, playerStats, withVitalitySync } from "./stats.js";
 
 export const pick = (list, rng) => list[Math.floor(rng() * list.length)];
@@ -60,6 +61,7 @@ function startFight(run, type, rng) {
     rewards: [],
     log: [{ kind: "info", text: `Tier ${run.tier}, level ${run.level}: ${EVENTS[type].name}. ${enemies.map((e) => e.name).join(", ")} appeared!` }],
   };
+  run.combat.intents = planEnemyTurns(run, rng); // shown to the player before their first move
 }
 
 const durationFactor = (run) => (run.relics.some((id) => RELICS[id].doublesBuffs) ? 2 : 1);

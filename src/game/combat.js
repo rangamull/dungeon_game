@@ -83,8 +83,9 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     return source;
   };
 
-  // Enemies decide first, from the state the player is looking at.
-  const plan = planEnemyTurns(run, rng);
+  // Enemies decide first. Their moves were committed at the end of the last round (or at the start of the fight),
+  // so the player has already seen them; planEnemyTurns only runs here for a save made before intents existed.
+  const plan = c.intents ?? planEnemyTurns(run, rng);
 
   // Player turn
   c.classState = {};
@@ -245,6 +246,8 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   c.statuses = tick(c.statuses, run.name);
   for (const e of c.enemies) e.statuses = tick(e.statuses, e.name);
   c.round += 1;
+  // Next round's moves are committed now, from the state the player will see.
+  c.intents = planEnemyTurns(run, rng);
   snap(endFx);
   return frames;
 }
