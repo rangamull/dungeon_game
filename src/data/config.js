@@ -47,6 +47,16 @@ export const CLASSES = {
     points: { maxVitality: 1, shield: 0, attack: 3, crit: 1, regen: 1 },
     actions: ["fireball", "toxicCloud", "barrier", "rejuvenate"],
   },
+  rascal: {
+    id: "rascal",
+    name: "Rascal",
+    blurb: "A cheeky street urchin who fights dirty, plays tricks and crits hard.",
+    sprite: "rascal",
+    base: { maxVitality: 14, shield: 1, attack: 6, crit: 30, regen: 0 },
+    points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
+    actions: ["itchyPowder", "undercover", "toxicCaltrops", "honedBlade"],
+    immunities: ["plagued"], // these statuses never land on this class
+  },
 };
 
 // The `susceptible` mod adds that much to every incoming attack, before Shield and Parry.
@@ -213,6 +223,15 @@ export const STATUSES = {
     buff: true,
     mods: { attack: 3, crit: 20 },
     rounds: 3,
+  },
+  // Like Prepare, it lasts through the next turn, so the 2 rounds cover this round's end and the next turn.
+  honed: {
+    name: "Honed Blade",
+    desc: "A killing edge: far more likely to crit on your next turn.",
+    icon: "⚒",
+    buff: true,
+    mods: { crit: 120 },
+    rounds: 2,
   },
   emberhide: {
     name: "Ember Hide",

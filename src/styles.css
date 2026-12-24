@@ -228,6 +228,12 @@ body[data-tier="2"] {
   position: relative;
   margin-bottom: 14px;
 }
+.foe .sprite {
+  max-width: 100%;
+}
+.boss-intro .sprite {
+  max-width: 100%;
+}
 .tier-3 .footing .sprite {
   position: relative;
   z-index: 1;
@@ -338,7 +344,6 @@ body[data-tier="3"] {
   background: #5b1f1b;
   border: 2px solid var(--ink);
 }
-.foe .sprite,
 .foe .hpbar {
   max-width: 100%;
 }
@@ -571,10 +576,6 @@ body[data-tier="3"] {
   margin: 0;
   text-align: center;
 }
-.boss-intro .sprite {
-  max-width: 100%;
-}
-
 /* Last, so these state rules stay above every plain button rule. */
 button:hover:not(:disabled) {
   background: #fff3c4;

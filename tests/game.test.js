@@ -729,3 +729,76 @@ test("the Training Room is offered at most once per tier", () => {
   assert.equal(offered, 1);
   assert.equal(run.trainingTier, run.tier);
 });
+
+// Rascal expectations follow config.js, so retuning its stats or tuning does not break them.
+const rascal = (enemies, overrides = {}) => {
+  const run = createRun("R", "rascal", () => 0);
+  run.combat.enemies = enemies;
+  delete run.combat.intents; // planned for the enemies createRun made, not these
+  return Object.assign(run, overrides);
+};
+const logText = (run) => run.combat.log.map((l) => l.text).join("\n");
+
+test("Itchy Powder strikes for full Attack and leaves the enemy Itchy", () => {
+  const run = rascal([foe("gnome", { attack: 0 })]);
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }]; // the gnome bides its time this round
+  const { attack } = playerStats(run);
+  const end = last(resolveRound(run, "itchyPowder", "gnome-0", never));
+  // Full Attack, then the enemy's own Itch (2 at level 1, no Shield to help) at the end of its turn.
+  assert.equal(end.combat.enemies[0].hp, 50 - attack - 2);
+  assert.ok(end.combat.enemies[0].statuses.some((s) => s.id === "itchy"));
+});
+
+test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued for five rounds", () => {
+  let run = rascal([foe("gnome", { attack: 0, shield: 5 }), foe("gnome", { n: 1, attack: 0, shield: 5 })]);
+  run = last(resolveRound(run, "toxicCaltrops", null, never));
+  for (const enemy of run.combat.enemies) {
+    assert.equal(enemy.statuses.find((s) => s.id === "plagued").rounds, 4); // five rounds, one round-end gone
+  }
+  for (let i = 0; i < 3; i++) run = last(resolveRound(run, "honedBlade", null, never));
+  assert.ok(run.combat.enemies.every((e) => e.statuses.some((s) => s.id === "plagued")));
+  run = last(resolveRound(run, "honedBlade", null, never));
+  assert.ok(run.combat.enemies.every((e) => !e.statuses.some((s) => s.id === "plagued")));
+});
+
+test("Undercover Operation heals half of Attack plus Shield and makes the Rascal Itchy", () => {
+  const run = rascal([foe("gnome", { attack: 0 })], { hp: 5 });
+  const { attack, shield } = playerStats(run);
+  const end = last(resolveRound(run, "undercover", null, never));
+  assert.ok(logText(end).includes(`heals ${Math.ceil((attack + shield) / 2)} and`));
+  assert.ok(end.combat.statuses.some((s) => s.id === "itchy"));
+});
+
+test("Undercover halves the damage of every attack that round", () => {
+  const run = rascal([foe("gnome", { attack: 10 })]);
+  run.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  const hit = last(resolveRound(run, "undercover", null, never));
+  assert.ok(logText(hit).includes("4 damage (halved by Undercover)")); // 10 - Shield 1 = 9, halved and rounded down
+  const plain = rascal([foe("gnome", { attack: 10 })]);
+  plain.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  assert.ok(logText(last(resolveRound(plain, "honedBlade", null, never))).includes("9 damage."));
+});
+
+test("the Rascal is immune to Plague but not to other debuffs", () => {
+  const plagueFoe = foe("gnome", { attack: 0 });
+  const run = rascal([plagueFoe]);
+  run.combat.intents = [{ uid: "gnome-0", action: "toxicShot", targetUid: null }];
+  const end = last(resolveRound(run, "honedBlade", null, never));
+  assert.ok(!end.combat.statuses.some((s) => s.id === "plagued"));
+  assert.ok(logText(end).includes(`immune to ${STATUSES.plagued.name}`));
+
+  const spear = createRun("S", "spearman", () => 0);
+  spear.combat.enemies = [foe("gnome", { attack: 0 })];
+  delete spear.combat.intents;
+  spear.combat.intents = [{ uid: "gnome-0", action: "toxicShot", targetUid: null }];
+  assert.ok(last(resolveRound(spear, "lunge", "gnome-0", never)).combat.statuses.some((s) => s.id === "plagued"));
+});
+
+test("Honed Blade adds Crit for the next turn only", () => {
+  let run = rascal([foe("gnome", { attack: 0 })]);
+  const { crit } = playerStats(run);
+  run = last(resolveRound(run, "honedBlade", null, never));
+  assert.equal(playerStats(run).crit, crit + STATUSES.honed.mods.crit);
+  run = last(resolveRound(run, "itchyPowder", "gnome-0", never));
+  assert.equal(playerStats(run).crit, crit);
+});

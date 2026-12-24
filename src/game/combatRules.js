@@ -1,10 +1,11 @@
 // Small rules shared by the engine, enemy AI and character classes.
-import { RELICS, RULES, STATUSES } from "../data/config.js";
+import { CLASSES, RELICS, RULES, STATUSES } from "../data/config.js";
 import { extraDamageTaken, statusTotal } from "./stats.js";
 
 export const hasStatus = (statuses, id) => statuses.some((s) => s.id === id);
 
-export const isImmune = (run) => run.buffs.some((b) => b.immunity);
+// Immune to a status: a potion-style immunity blocks every debuff, a class trait blocks the ones it names.
+export const isImmune = (run, id) => run.buffs.some((b) => b.immunity) || (CLASSES[run.classId]?.immunities ?? []).includes(id);
 
 export function rollAttack(attack, crit, rng) {
   // One roll decides both: at 110% every attack crits, and one in ten of them doubles.
@@ -50,11 +51,13 @@ export function forecastVitality({ hp, maxVitality, statuses, shield, regen = 0 
   return { damage, heal };
 }
 
-export function applyStatus(run, list, id, isPlayer, extraMods) {
+// baseRounds overrides the status's own length, for a move that leaves it for longer or shorter.
+export function applyStatus(run, list, id, isPlayer, extraMods, baseRounds) {
   const def = STATUSES[id];
   const doubled = isPlayer && def.buff && run.relics.some((r) => RELICS[r].doublesBuffs);
+  const length = baseRounds ?? def.rounds;
   // Doubling applies to the rounds after the one the buff was cast in.
-  const rounds = doubled ? 1 + (def.rounds - 1) * 2 : def.rounds;
+  const rounds = doubled ? 1 + (length - 1) * 2 : length;
   const existing = list.find((s) => s.id === id);
   const status = { id, rounds, ...(extraMods && { mods: { ...def.mods, ...extraMods } }) };
   if (existing) Object.assign(existing, status);

@@ -61,7 +61,7 @@ export function planEnemyTurns(run, rng) {
     // A raised Barrier will soak up the first attack, debuff and all.
     const barrier = move.type === "attack" ? statuses.findIndex((s) => s.id === "barrier") : -1;
     if (barrier >= 0) statuses.splice(barrier, 1);
-    else if (move.debuff && !isImmune(run)) applyStatus(expected, statuses, move.debuff, false, move.debuffMods);
+    else if (move.debuff && !isImmune(run, move.debuff)) applyStatus(expected, statuses, move.debuff, false, move.debuffMods);
     return { uid: enemy.uid, action, targetUid: target.uid };
   });
 }

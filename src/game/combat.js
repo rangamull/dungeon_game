@@ -99,15 +99,18 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     },
     addStatus: (id, extraMods) => applyStatus(run, c.statuses, id, true, extraMods),
     // Puts Plague or Itch on an enemy. A weaker dose refreshes a stronger one without lowering it.
-    afflict(enemy, id, strength) {
+    // rounds: how long it lasts, if not the status's usual length.
+    afflict(enemy, id, strength, rounds) {
       const current = enemy.statuses.find((s) => s.id === id);
       if (!current) log(`${enemy.name} is now ${STATUSES[id].name}.`, "player");
-      applyStatus(run, enemy.statuses, id, false, { [id]: Math.max(strength, current ? statusMods(current)[id] : 0) });
+      applyStatus(run, enemy.statuses, id, false, { [id]: Math.max(strength, current ? statusMods(current)[id] : 0) }, rounds);
     },
     // Returns false if a Barrier stopped it. hasEffect: the move goes on to leave a status.
-    strike(enemy, attack, actionName, { hasEffect = false } = {}) {
-      const { isCrit, isDouble, damage } = rollAttack(attack, this.stats.crit, rng);
-      const { taken, reflected } = reflectHit(damageThrough(damage, enemy.statuses, enemyStats(enemy).shield), enemy.statuses);
+    // fixed: flat damage that ignores Shield and cannot crit.
+    strike(enemy, attack, actionName, { hasEffect = false, fixed = false } = {}) {
+      const { isCrit, isDouble, damage } = fixed ? { isCrit: false, isDouble: false, damage: attack } : rollAttack(attack, this.stats.crit, rng);
+      const shield = fixed ? 0 : enemyStats(enemy).shield;
+      const { taken, reflected } = reflectHit(damageThrough(damage, enemy.statuses, shield), enemy.statuses);
       if (!hurtEnemy(enemy, taken, fx, hasEffect || run.buffs.some((b) => b.onAttack))) return false;
       fx.hits[enemy.uid] = { text: `-${taken}`, crit: isCrit };
       log(`${run.name} uses ${actionName} on ${enemy.name}: ${critLabel(isCrit, isDouble)}${taken} damage.`, isCrit ? "crit" : "player");
@@ -277,14 +280,15 @@ function enemyAttack(turn, cls, enemy, move, fx, rng, hurtEnemy) {
   }
 
   const shield = fixed ? 0 : turn.stats.shield;
-  const threatens = damageThrough(damage, c.statuses, shield) > 0 || (debuffs.length > 0 && !isImmune(run));
+  const threatens = damageThrough(damage, c.statuses, shield) > 0 || debuffs.some((d) => !isImmune(run, d.id));
   const defence = cls.defend?.(turn, { threatens });
   if (defence?.block) {
     fx.hits.player = { text: "Block" };
     log(`${enemy.name} uses ${move.name}: blocked by the Barrier!`, "player");
     return;
   }
-  const { taken, reflected } = reflectHit(damageThrough(damage, c.statuses, defence ? defence.reduction : shield), c.statuses);
+  const through = damageThrough(damage, c.statuses, defence ? defence.reduction : shield);
+  const { taken, reflected } = reflectHit(defence?.halve ? Math.floor(through / 2) : through, c.statuses);
 
   const bottle = run.relics.find((id) => RELICS[id].preventsDeath);
   const saved = bottle && taken >= run.hp;
@@ -301,7 +305,7 @@ function enemyAttack(turn, cls, enemy, move, fx, rng, hurtEnemy) {
   }
 
   for (const { id, mods } of run.hp > 0 ? debuffs : []) {
-    if (isImmune(run)) log(`${run.name} is immune to ${STATUSES[id].name}.`, "good");
+    if (isImmune(run, id)) log(`${run.name} is immune to ${STATUSES[id].name}.`, "good");
     else {
       applyStatus(run, c.statuses, id, false, mods);
       log(`${run.name} is hit by ${STATUSES[id].name}: ${describeMods(mods ?? STATUSES[id].mods)}.`, "bad");
