@@ -4,7 +4,7 @@ import { RULES } from "../src/data/config.js";
 import { CLASS_LOGIC } from "../src/game/characterClass/index.js";
 import { resolveRound } from "../src/game/combat.js";
 import { isFlinched } from "../src/game/combatRules.js";
-import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor, proceed, takeRelic } from "../src/game/run.js";
+import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor, proceed, takeRelic, trainStat } from "../src/game/run.js";
 import { playerStats } from "../src/game/stats.js";
 
 const MAX_ROUNDS = 40;
@@ -101,6 +101,7 @@ export function chooseDoor(run) {
 function visitRoom(run) {
   const offered = (list) => list.find((id) => run.room.offers.includes(id)) ?? run.room.offers[0]; // anything not ranked
   if (run.room.type === "chest") return takeRelic(run, offered(MINOR_PREFERENCE));
+  if (run.room.type === "training") return trainStat(run, offered(["maxVitality", "attack", "crit", "shield", "regen"]));
   const hurt = run.hp / playerStats(run).maxVitality < 0.5;
   return drinkPotion(run, offered(hurt ? ["phoenix", ...POTION_PREFERENCE] : POTION_PREFERENCE));
 }

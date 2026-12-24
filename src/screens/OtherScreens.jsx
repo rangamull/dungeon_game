@@ -1,6 +1,7 @@
 import { Relics, StatList, Statuses, withKeys } from "../components/common.jsx";
 import Sprite from "../components/Sprite.jsx";
-import { ENEMIES, EVENTS, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
+import { ENEMIES, EVENTS, POINT_VALUES, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
+import { describeMods, LABELS } from "../game/stats.js";
 
 function Status({ run }) {
   return (
@@ -38,7 +39,10 @@ export function DoorScreen({ run, onEnter, onReroll }) {
   );
 }
 
-export function RoomScreen({ run, onDrink, onTake, onProceed }) {
+// The icon shown on each Training Room option, by stat.
+const TRAINING_ICON = { maxVitality: "heart", attack: "sword", shield: "shield", crit: "crosshair", regen: "stars" };
+
+export function RoomScreen({ run, onDrink, onTake, onTrain, onProceed }) {
   const { room } = run;
   return (
     <main className="screen">
@@ -65,6 +69,17 @@ export function RoomScreen({ run, onDrink, onTake, onProceed }) {
                 {POTIONS[id].text}
                 {POTIONS[id].exp || POTIONS[id].restore ? "" : ` (next ${RULES.potionDuration} levels)`}
               </small>
+            </button>
+          ))}
+        </div>
+      )}
+      {!room.done && room.type === "training" && (
+        <div className="row">
+          {room.offers.map((id) => (
+            <button type="button" key={id} className="card" onClick={() => onTrain(id)} data-stat={id}>
+              <Sprite name={TRAINING_ICON[id]} size={64} />
+              <b>{LABELS[id]}</b>
+              <small>{describeMods({ [id]: POINT_VALUES[id] })}</small>
             </button>
           ))}
         </div>

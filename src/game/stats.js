@@ -18,14 +18,17 @@ function floor(stats) {
 export function playerStats(run) {
   const cls = CLASSES[run.classId];
   const total = { ...cls.base };
-  for (const key of STAT_KEYS) total[key] += cls.points[key] * POINT_VALUES[key] * run.charLevel;
+  for (const key of STAT_KEYS) total[key] += cls.points[key] * POINT_VALUES[key] * run.charLevel + (run.trained?.[key] ?? 0);
   for (const id of run.relics) addMods(total, RELICS[id].mods);
   for (const buff of run.buffs) addMods(total, buff.mods);
   for (const s of run.combat?.statuses ?? []) addMods(total, statusMods(s));
   return floor(total);
 }
 
-const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", crit: "Crit", regen: "Regen" };
+// Stats a character can grow: those with level-up points, so the Spearman has no Regen.
+export const availableStats = (classId) => STAT_KEYS.filter((key) => CLASSES[classId].points[key] > 0);
+
+export const LABELS = { maxVitality: "Vitality", shield: "Shield", attack: "Attack", crit: "Crit", regen: "Regen" };
 
 // Mods that are not plain stats are described in words.
 const EFFECTS = {

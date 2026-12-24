@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { RULES } from "./data/config.js";
-import { beginBossFight, chooseRelic, createRun, createTierRun, descend, drinkPotion, enterDoor, proceed, rerollDoors, takeRelic } from "./game/run.js";
+import { beginBossFight, chooseRelic, createRun, createTierRun, descend, drinkPotion, enterDoor, proceed, rerollDoors, takeRelic, trainStat } from "./game/run.js";
 import CombatScreen from "./screens/CombatScreen.jsx";
 import { BossIntroScreen, DoorScreen, EndScreen, RewardScreen, RoomScreen, TierScreen } from "./screens/OtherScreens.jsx";
 import TitleScreen from "./screens/TitleScreen.jsx";
@@ -10,7 +10,7 @@ const SAVE_KEY = "verdant-depths-save-v1";
 function loadSave() {
   try {
     const run = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return run && { tier: 1, divingRods: RULES.divingRods, ...run }; // saves from before Tier 2 have no tier; before Divining Rods, none
+    return run && { tier: 1, divingRods: RULES.divingRods, trained: {}, trainingTier: null, ...run }; // saves from before Tier 2 have no tier; before Divining Rods, none; before the Training Room, none
   } catch {
     return null;
   }
@@ -63,7 +63,7 @@ export default function App() {
   }
   if (saved.screen === "doorways") return <DoorScreen run={saved} onEnter={(type) => go(enterDoor(saved, type))} onReroll={() => go(rerollDoors(saved))} />;
   if (saved.screen === "room") {
-    return <RoomScreen run={saved} onDrink={(id) => go(drinkPotion(saved, id))} onTake={(id) => go(takeRelic(saved, id))} onProceed={() => go(proceed(saved))} />;
+    return <RoomScreen run={saved} onDrink={(id) => go(drinkPotion(saved, id))} onTake={(id) => go(takeRelic(saved, id))} onTrain={(id) => go(trainStat(saved, id))} onProceed={() => go(proceed(saved))} />;
   }
   if (saved.screen === "bossintro") return <BossIntroScreen run={saved} onContinue={() => go(beginBossFight(saved))} />;
   if (saved.screen === "reward") return <RewardScreen run={saved} onChoose={(id) => go(chooseRelic(saved, id))} />;

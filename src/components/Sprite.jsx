@@ -347,6 +347,12 @@ const SPRITES = {
   potion: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#e0567a", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
   chest: { palette: { o: OUTLINE, w: "#a8692d", g: "#f2c14e" }, rows: ["........", ".oooooo.", "owwwwwwo", "oggggggo", "owwggwwo", "owwwwwwo", "oggggggo", "oooooooo"] },
   boss: { palette: { o: OUTLINE, g: "#f2c14e", r: "#d0402f" }, rows: ["........", "o..oo..o", "og.gg.go", "oggggggo", "ogrggrgo", "oggggggo", "oooooooo", "........"] },
+  heart: { palette: { r: "#d8261c", w: "#ff8a80" }, rows: [".rr..rr.", "rwrrrrrr", "rrrrrrrr", "rrrrrrrr", ".rrrrrr.", "..rrrr..", "...rr...", "........"] },
+  sword: { palette: { s: "#cfd6de", h: "#8a5a2b", g: "#b8864b", p: "#f2c14e" }, rows: [".p..s....", "pppsss...", ".p.sss...", "...sss...", "...sss...", "...sss...", "..ggggg..", "....h....", "...hhh..."] },
+  shield: { palette: { o: OUTLINE, s: "#c9cdd4", b: "#3b6fb5" }, rows: ["oooooooo", "osssssso", "osbbbbso", "osbbbbso", "osbbbbso", ".osbbso.", "..osso..", "...oo..."] },
+  crosshair: { palette: { k: OUTLINE }, rows: ["....k....", "..kkkkk..", ".k..k..k.", ".k.....k.", "kkk...kkk", ".k.....k.", ".k..k..k.", "..kkkkk..", "....k...."] },
+  stars: { palette: { g: "#3fbf3f" }, rows: ["..g.....g.....g..", ".ggg...ggg...ggg.", "ggggg.ggggg.ggggg", ".ggg...ggg...ggg.", "g...g.g...g.g...g"] },
+  training: { palette: { o: OUTLINE, r: "#c4453c", w: "#f5f1e6" }, rows: ["..oooo..", ".orrrro.", "orwwwwro", "orwrrwro", "orwrrwro", "orwwwwro", ".orrrro.", "..oooo.."] },
   stick: { palette: { o: OUTLINE, w: "#a8692d", h: "#d9a066" }, rows: ["ow....wo", ".ow..wo.", "..owwo..", "...ww...", "...hw...", "...hw...", "...ww...", "...oo..."] },
 };
 

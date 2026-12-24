@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLASSES, ENEMIES, ENEMY_ACTIONS, RULES, STATUSES } from "../src/data/config.js";
+import { CLASSES, ENEMIES, ENEMY_ACTIONS, POINT_VALUES, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
-import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, rerollDoors, takeRelic } from "../src/game/run.js";
+import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, rerollDoors, takeRelic, trainStat } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
 
 const never = () => 0.999; // no crits; picks the last option
@@ -178,7 +178,7 @@ test("a full run reaches the boss and Demo Complete", () => {
     else if (run.screen === "reward") run = chooseRelic(run, run.relicChoices[0]);
     else if (run.screen === "bossintro") run = beginBossFight(run);
     else if (run.screen === "doorways") run = enterDoor(run, run.doors[0]);
-    else if (run.screen === "room" && !run.room.done) run = (run.room.type === "chest" ? takeRelic : drinkPotion)(run, run.room.offers[0]);
+    else if (run.screen === "room" && !run.room.done) run = { chest: takeRelic, potion: drinkPotion, training: trainStat }[run.room.type](run, run.room.offers[0]);
     else run = proceed(run);
   }
   assert.equal(run.screen, "victory");
@@ -680,4 +680,38 @@ test("the moves shown before a round are the ones the enemies carry out", () => 
   // The next round's moves are committed at the end of this one.
   assert.equal(end.combat.intents.length, end.combat.enemies.length);
   assert.equal(end.combat.intents[0].uid, "rabbit-0");
+});
+
+test("the Training Room offers only stats the class can grow, and trains one point of it", () => {
+  const run = enterDoor(Object.assign(createRun("T", "spearman"), { screen: "doorways", doors: ["training"] }), "training");
+  assert.equal(run.screen, "room");
+  assert.deepEqual(run.room.offers, ["maxVitality", "shield", "attack", "crit"]);
+  assert.equal(trainStat(run, "regen"), run, "the Spearman cannot train Regen");
+  const next = trainStat(run, "attack");
+  assert.equal(playerStats(next).attack, playerStats(run).attack + POINT_VALUES.attack);
+  assert.equal(next.room.done, true);
+  assert.equal(trainStat(next, "crit"), next, "one stat per visit");
+});
+
+test("training Vitality raises current Vitality by the same amount", () => {
+  const run = enterDoor(Object.assign(createRun("T", "spearman"), { screen: "doorways", doors: ["training"] }), "training");
+  const next = trainStat(run, "maxVitality");
+  assert.equal(next.hp, run.hp + POINT_VALUES.maxVitality);
+});
+
+test("the Training Room is offered at most once per tier", () => {
+  let seed = 7;
+  const rng = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const run = Object.assign(createRun("T", "spearman"), { screen: "doorways", divingRods: 500, doors: [] });
+  let offered = 0;
+  for (let i = 0; i < 300; i++) {
+    const next = rerollDoors(run, rng);
+    if (next.doors.includes("training")) offered++;
+    Object.assign(run, next, { screen: "doorways", divingRods: 500 });
+  }
+  assert.equal(offered, 1);
+  assert.equal(run.trainingTier, run.tier);
 });

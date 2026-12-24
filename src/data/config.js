@@ -560,6 +560,7 @@ export const EVENTS = {
   tearoom: { name: "Tearoom", desc: "Restore all Vitality.", door: true },
   potion: { name: "Potion Shelf", desc: `Take 1 of ${RULES.potionOfferCount} potions.`, door: true },
   chest: { name: "Small Chest", desc: `Take 1 of ${RULES.chestOfferCount} Minor Relics.`, door: true },
+  training: { name: "Training Room", desc: "Train one point in a stat your character can grow. Once per tier.", door: true },
   boss: {
     name: "Boss Fight",
     desc: "+3 EXP and your choice of Major Relic.",

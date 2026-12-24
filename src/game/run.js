@@ -1,7 +1,7 @@
 // Run progression. Every exported function takes a run and returns a new one.
-import { CLASSES, ENEMIES, EVENTS, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
+import { CLASSES, ENEMIES, EVENTS, POINT_VALUES, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
 import { planEnemyTurns } from "./enemyAI.js";
-import { gainExp, healPlayer, playerStats, withVitalitySync } from "./stats.js";
+import { availableStats, describeMods, gainExp, healPlayer, playerStats, withVitalitySync } from "./stats.js";
 
 export const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
@@ -22,6 +22,8 @@ export function createRun(name, classId, rng = Math.random) {
     charLevel: 0,
     exp: 0,
     divingRods: RULES.divingRods,
+    trained: {}, // stat points trained in the Training Room, keyed by stat
+    trainingTier: null, // tier in which the Training Room was last offered
     hp: CLASSES[classId].base.maxVitality,
     relics: [],
     acquired: [],
@@ -125,12 +127,16 @@ export function winFight(run, rng) {
   run.combat.log.push({ kind: "good", text: "Victory!" }, ...rewards.map((text) => ({ kind: "good", text })));
 }
 
-function rollDoors(rng) {
-  return sample(
-    Object.keys(EVENTS).filter((k) => EVENTS[k].door),
+// The Training Room is offered at most once per tier.
+function rollDoors(run, rng) {
+  const trainingUsed = run.trainingTier === run.tier;
+  const doors = sample(
+    Object.keys(EVENTS).filter((k) => EVENTS[k].door && !(k === "training" && trainingUsed)),
     RULES.doorwayCount,
     rng,
   );
+  if (doors.includes("training")) run.trainingTier = run.tier;
+  return doors;
 }
 
 const screenAfterBoss = (run) => (run.tier === RULES.finalTier ? "victory" : "tierclear");
@@ -166,7 +172,7 @@ export function proceed(prev, rng = Math.random) {
     run.screen = "bossintro"; // the fight is set up, but waits for the player
   } else {
     run.screen = "doorways";
-    run.doors = rollDoors(rng);
+    run.doors = rollDoors(run, rng);
   }
   return run;
 }
@@ -176,7 +182,7 @@ export function rerollDoors(prev, rng = Math.random) {
   if (prev.screen !== "doorways" || prev.divingRods < 1) return prev;
   const run = structuredClone(prev);
   run.divingRods -= 1;
-  run.doors = rollDoors(rng);
+  run.doors = rollDoors(run, rng);
   return run;
 }
 
@@ -232,6 +238,10 @@ export function enterDoor(prev, type, rng = Math.random) {
     room.done = false;
     room.offers = sample(Object.keys(POTIONS), RULES.potionOfferCount, rng);
     return run;
+  } else if (type === "training") {
+    room.done = false;
+    room.offers = availableStats(run.classId);
+    return run;
   }
   completeEvent(run);
   return run;
@@ -244,6 +254,19 @@ export function takeRelic(prev, id) {
   const run = structuredClone(prev);
   run.room.done = true;
   run.room.messages.push(...grantRelic(run, id));
+  completeEvent(run);
+  return run;
+}
+
+// Train one point's worth of a stat the character can grow.
+export function trainStat(prev, id) {
+  if (!canTake(prev, "training", id)) return prev;
+  const run = structuredClone(prev);
+  withVitalitySync(run, () => {
+    run.trained[id] = (run.trained[id] ?? 0) + POINT_VALUES[id];
+  });
+  run.room.done = true;
+  run.room.messages.push(`You train: ${describeMods({ [id]: POINT_VALUES[id] })}.`);
   completeEvent(run);
   return run;
 }
