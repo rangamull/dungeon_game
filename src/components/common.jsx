@@ -43,7 +43,7 @@ export function Statuses({ statuses, buffs = [] }) {
       return {
         key: `status-${s.id}`,
         kind: def.buff ? "buff" : "debuff",
-        label: `${def.icon} ${def.name}${def.mods.flinch || def.untilUsed ? "" : ` ${s.rounds}`}`,
+        label: `${def.icon} ${def.name}${def.mods.flinch || def.untilUsed ? "" : ` (${s.rounds})`}`,
         title: def.name,
         text: `${def.desc} Effect: ${describeMods(statusMods(s))}.${def.mods.flinch || def.untilUsed ? "" : ` ${plural(s.rounds, "round")} left.`}`,
       };
@@ -51,7 +51,7 @@ export function Statuses({ statuses, buffs = [] }) {
     ...buffs.map((b) => ({
       key: `buff-${b.id}`,
       kind: "buff",
-      label: `${b.text} · ${b.remaining} lvl`,
+      label: b.name,
       title: b.name,
       text: `${b.text} from the ${b.name}. ${plural(b.remaining, "level")} left.`,
     })),
@@ -62,7 +62,7 @@ export function Statuses({ statuses, buffs = [] }) {
   return (
     <div className="statuses">
       {chips.map((chip) => (
-        <button type="button" key={chip.key} className={`chip ${chip.kind}`} aria-expanded={chip.key === openKey} onClick={() => setOpenKey(chip.key === openKey ? null : chip.key)} onKeyDown={close}>
+        <button type="button" key={chip.key} className={`chip ${chip.kind}`} title={chip.text} aria-expanded={chip.key === openKey} onClick={() => setOpenKey(chip.key === openKey ? null : chip.key)} onKeyDown={close}>
           {chip.label}
         </button>
       ))}
