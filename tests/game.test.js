@@ -4,7 +4,7 @@ import { CLASSES, ENEMIES, ENEMY_ACTIONS, POINT_VALUES, RULES, STATUSES } from "
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
-import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, rerollDoors, takeRelic, trainStat } from "../src/game/run.js";
+import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, finishLevelUp, grantRelic, proceed, rerollDoors, takeRelic, trainStat } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
 
 const never = () => 0.999; // no crits; picks the last option
@@ -174,7 +174,8 @@ test("a full run reaches the boss and Demo Complete", () => {
         e.statuses = [];
       });
       run = last(resolveRound(run, "sweep", null, never));
-    } else if (run.screen === "tierclear") run = descend(run);
+    } else if (run.screen === "levelup") run = finishLevelUp(run);
+    else if (run.screen === "tierclear") run = descend(run);
     else if (run.screen === "reward") run = chooseRelic(run, run.relicChoices[0]);
     else if (run.screen === "bossintro") run = beginBossFight(run);
     else if (run.screen === "doorways") run = enterDoor(run, run.doors[0]);
@@ -321,7 +322,7 @@ test("a beaten boss offers two relics and only one can be taken", () => {
   run.combat.type = "boss";
   const won = last(resolveRound(run, "lunge", "treant-0", never));
   assert.deepEqual(won.relics, []);
-  const reward = proceed(won);
+  const reward = finishLevelUp(proceed(won));
   assert.equal(reward.screen, "reward");
   assert.equal(new Set(reward.relicChoices).size, 2);
   const [first, second] = reward.relicChoices;

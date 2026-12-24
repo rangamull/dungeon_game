@@ -12,6 +12,7 @@ function addMods(total, mods = {}) {
 
 function floor(stats) {
   for (const key of STAT_KEYS) stats[key] = Math.max(key === "maxVitality" ? 1 : 0, stats[key]);
+  stats.regen = Math.min(RULES.maxRegen, stats.regen);
   return stats;
 }
 
@@ -67,6 +68,8 @@ export function withVitalitySync(run, change) {
 
 export function gainExp(run, amount) {
   const messages = [`+${amount} EXP`];
+  const levelBefore = run.charLevel;
+  const statsBefore = playerStats(run);
   run.exp += amount;
   while (run.exp >= RULES.expPerLevel) {
     run.exp -= RULES.expPerLevel;
@@ -76,6 +79,8 @@ export function gainExp(run, amount) {
     const healed = healPlayer(run, Math.ceil(playerStats(run).maxVitality * RULES.levelUpHeal));
     messages.push(`Level up! You are now level ${run.charLevel}.${healed ? ` You heal ${healed} Vitality.` : ""}`);
   }
+  // The Level Up screen shows the stats from before the first level gained in this event, to the latest.
+  if (run.charLevel > levelBefore) run.levelUp = { level: run.charLevel, from: run.levelUp?.from ?? statsBefore, to: playerStats(run) };
   return messages;
 }
 

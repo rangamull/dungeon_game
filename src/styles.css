@@ -590,3 +590,45 @@ button:active:not(:disabled) {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Level Up screen: the sprite beside a before and after stat table. */
+.levelup-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.levelup-stats {
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: 18px;
+}
+.levelup-stats th,
+.levelup-stats td {
+  padding: 4px 10px;
+  text-align: left;
+}
+.levelup-stats thead th {
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.levelup-stats .before,
+.levelup-stats .after {
+  text-align: right;
+  font-weight: bold;
+}
+.levelup-stats .arrow {
+  text-align: center;
+  font-size: 22px;
+}
+.levelup-stats .after.up {
+  color: #2e7d32;
+}
+.levelup-stats .after.max {
+  color: #d4a017;
+}
+.levelup-stats .note {
+  font-weight: normal;
+  font-size: 13px;
+}

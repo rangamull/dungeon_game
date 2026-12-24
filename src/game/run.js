@@ -150,6 +150,12 @@ export function chooseRelic(prev, id) {
   return run;
 }
 
+// Close the Level Up screen and leave the event as usual.
+export function finishLevelUp(prev, rng = Math.random) {
+  if (prev.screen !== "levelup") return prev;
+  return proceed({ ...prev, levelUp: null }, rng);
+}
+
 // Leave the current screen once its event is over.
 export function proceed(prev, rng = Math.random) {
   const run = structuredClone(prev);
@@ -160,6 +166,11 @@ export function proceed(prev, rng = Math.random) {
   }
   const finished = run.combat?.over === "victory" || run.room?.done;
   if (!finished) return prev;
+  // Show the Level Up screen first; finishLevelUp carries on from here.
+  if (run.levelUp) {
+    run.screen = "levelup";
+    return run;
+  }
   if (run.level === RULES.finalLevel) {
     run.screen = run.relicChoices?.length ? "reward" : screenAfterBoss(run);
     return run;
@@ -205,6 +216,7 @@ export function createTierRun(name, classId, tier, rng = Math.random) {
   const levels = (tier - 1) * RULES.finalLevel;
   Object.assign(run, { screen: "tierclear", tier: tier - 1, level: RULES.finalLevel, levelsCleared: levels, charLevel: tier + 1 });
   for (let boss = 1; boss < tier; boss++) grantRelic(run, randomRelic(run, "major", rng));
+  run.levelUp = null; // the levels above are set, not earned, so no Level Up screen
   return descend(run, rng);
 }
 

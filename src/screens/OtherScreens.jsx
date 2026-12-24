@@ -1,7 +1,7 @@
 import { Relics, StatList, Statuses, withKeys } from "../components/common.jsx";
 import Sprite from "../components/Sprite.jsx";
-import { ENEMIES, EVENTS, POINT_VALUES, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
-import { describeMods, LABELS } from "../game/stats.js";
+import { CLASSES, ENEMIES, EVENTS, POINT_VALUES, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
+import { availableStats, describeMods, LABELS } from "../game/stats.js";
 
 function Status({ run }) {
   return (
@@ -112,6 +112,55 @@ export function BossIntroScreen({ run, onContinue }) {
       <button type="button" className="primary" onClick={onContinue}>
         Continue
       </button>
+    </main>
+  );
+}
+
+// Shows the stats before and after a level gain, for the stats this class can grow.
+export function LevelUpScreen({ run, onContinue }) {
+  const { levelUp } = run;
+  const format = (key, value) => (key === "crit" || key === "regen" ? `${value}%` : `${value}`);
+  const atMax = (key) => key === "regen" && levelUp.to.regen >= RULES.maxRegen;
+  return (
+    <main className="screen levelup">
+      <h1>Levelled up!</h1>
+      <p>You are now level {levelUp.level}.</p>
+      <section className="panel levelup-panel">
+        <Sprite name={CLASSES[run.classId].sprite} size={160} />
+        <table className="levelup-stats">
+          <thead>
+            <tr>
+              <th />
+              <th />
+              <th>Before</th>
+              <th />
+              <th>After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {availableStats(run.classId).map((key) => (
+              <tr key={key} data-stat={key}>
+                <td>
+                  <Sprite name={TRAINING_ICON[key]} size={32} />
+                </td>
+                <th scope="row">{LABELS[key]}</th>
+                <td className="before">{format(key, levelUp.from[key])}</td>
+                <td className="arrow" aria-hidden="true">
+                  →
+                </td>
+                <td className={atMax(key) ? "after max" : levelUp.to[key] > levelUp.from[key] ? "after up" : "after"}>
+                  {format(key, levelUp.to[key])}
+                  {atMax(key) && <small className="note"> (max regen reached)</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <button type="button" className="primary" onClick={onContinue}>
+        Continue
+      </button>
+      <Status run={run} />
     </main>
   );
 }
