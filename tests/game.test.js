@@ -751,14 +751,32 @@ const rascal = (enemies, overrides = {}) => {
 };
 const logText = (run) => run.combat.log.map((l) => l.text).join("\n");
 
-test("Itchy Powder strikes for full Attack and leaves the enemy Itchy", () => {
+test("Peek-a-Boo! strikes for Attack minus the Rascal's level and leaves the enemy Flinching", () => {
   const run = rascal([foe("gnome", { attack: 0 })]);
   run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }]; // the gnome bides its time this round
   const { attack } = playerStats(run);
-  const end = last(resolveRound(run, "itchyPowder", "gnome-0", never));
-  // Full Attack, then the enemy's own Itch (2 at level 1, no Shield to help) at the end of its turn.
-  assert.equal(end.combat.enemies[0].hp, 50 - attack - 2);
-  assert.ok(end.combat.enemies[0].statuses.some((s) => s.id === "itchy"));
+  const end = last(resolveRound(run, "peekABoo", "gnome-0", never));
+  assert.equal(end.combat.enemies[0].hp, 50 - Math.max(0, attack - run.charLevel));
+  assert.ok(!end.combat.enemies[0].statuses.some((s) => s.id === "itchy"));
+});
+
+test("Peek-a-Boo! makes the enemy lose its next turn", () => {
+  const run = rascal([foe("gnome", { attack: 10 })]);
+  run.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  const end = last(resolveRound(run, "peekABoo", "gnome-0", never));
+  assert.ok(logText(end).includes("flinches and loses the chance to strike."));
+  assert.equal(end.hp, run.hp); // the planned Toss never lands
+});
+
+test("Peek-a-Boo! only catches each enemy off guard once per fight", () => {
+  let run = rascal([foe("gnome", { attack: 10 })]);
+  const startHp = run.hp;
+  run.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  run = last(resolveRound(run, "peekABoo", "gnome-0", never)); // first use: flinches, Toss never lands
+  assert.equal(run.hp, startHp);
+  run.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  const end = last(resolveRound(run, "peekABoo", "gnome-0", never)); // second use: no more surprise, Toss lands
+  assert.equal(end.hp, startHp - (10 - playerStats(run).shield));
 });
 
 test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued for five rounds", () => {
@@ -766,6 +784,7 @@ test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued
   run = last(resolveRound(run, "toxicCaltrops", null, never));
   for (const enemy of run.combat.enemies) {
     assert.equal(enemy.statuses.find((s) => s.id === "plagued").rounds, 4); // five rounds, one round-end gone
+    assert.ok(enemy.statuses.some((s) => s.id === "itchy")); // and Itchy
   }
   for (let i = 0; i < 3; i++) run = last(resolveRound(run, "honedBlade", null, never));
   assert.ok(run.combat.enemies.every((e) => e.statuses.some((s) => s.id === "plagued")));
@@ -773,12 +792,12 @@ test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued
   assert.ok(run.combat.enemies.every((e) => !e.statuses.some((s) => s.id === "plagued")));
 });
 
-test("Undercover Operation heals half of Attack plus Shield and makes the Rascal Itchy", () => {
+test("Undercover Operation heals half of Attack plus Shield and does not make the Rascal Itchy", () => {
   const run = rascal([foe("gnome", { attack: 0 })], { hp: 5 });
   const { attack, shield } = playerStats(run);
   const end = last(resolveRound(run, "undercover", null, never));
-  assert.ok(logText(end).includes(`heals ${Math.ceil((attack + shield) / 2)} and`));
-  assert.ok(end.combat.statuses.some((s) => s.id === "itchy"));
+  assert.ok(logText(end).includes(`heals ${Math.ceil((attack + shield) / 2)}.`));
+  assert.ok(!end.combat.statuses.some((s) => s.id === "itchy"));
 });
 
 test("Undercover halves the damage of every attack that round", () => {
@@ -811,7 +830,7 @@ test("Honed Blade adds Crit for the next turn only", () => {
   const { crit } = playerStats(run);
   run = last(resolveRound(run, "honedBlade", null, never));
   assert.equal(playerStats(run).crit, crit + STATUSES.honed.mods.crit);
-  run = last(resolveRound(run, "itchyPowder", "gnome-0", never));
+  run = last(resolveRound(run, "peekABoo", "gnome-0", never));
   assert.equal(playerStats(run).crit, crit);
 });
 

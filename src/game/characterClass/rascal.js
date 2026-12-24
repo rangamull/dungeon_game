@@ -16,43 +16,49 @@ const itchPower = (run) => ITCH_BASE + Math.floor(run.charLevel / ITCH_LEVELS);
 const plaguePower = (run) => PLAGUE_BASE + Math.floor(run.charLevel / PLAGUE_LEVELS);
 // Undercover Operation heals half of Attack plus Shield, rounded up.
 const undercoverHeal = (stats) => Math.ceil((stats.attack + stats.shield) / 2);
+// Peek-a-Boo! hits for Attack minus the Rascal's level, never below 0.
+const peekDamage = (stats, run) => Math.max(0, stats.attack - run.charLevel);
 
 export default {
   actions: {
-    itchyPowder: {
-      name: "Itchy Powder",
+    peekABoo: {
+      name: "Peek-a-Boo!",
       target: "enemy",
-      desc: "Strike one enemy with full Attack and leave it Itchy.",
-      hint: (stats, run) => `${stats.attack} damage before Shield, Itchy ${itchPower(run)}`,
+      desc: "Strike one enemy for Attack minus your level. The first time, it's also caught off guard and flinches.",
+      hint: (stats, run) => `${peekDamage(stats, run)} damage before Shield, Flinch the first time`,
       use(turn, targets) {
         for (const enemy of targets) {
-          const landed = turn.strike(enemy, turn.stats.attack, this.name, { hasEffect: true });
-          if (landed && enemy.hp > 0) turn.afflict(enemy, "itchy", itchPower(turn.run));
+          const landed = turn.strike(enemy, peekDamage(turn.stats, turn.run), this.name, { hasEffect: true });
+          if (landed && enemy.hp > 0 && !enemy.peeked) {
+            turn.afflict(enemy, "flinch", 1);
+            enemy.peeked = true; // the same enemy isn't caught off guard twice in one fight
+          }
         }
       },
     },
     undercover: {
       name: "Undercover Operation",
       target: "none",
-      desc: "Heal half of Attack plus Shield, and make yourself Itchy. Take half damage from attacks this round.",
-      hint: (stats, run) => `Heal ${undercoverHeal(stats)}, Itchy ${itchPower(run)} on yourself, half damage this round`,
+      desc: "Heal half of Attack plus Shield. Take half damage from attacks this round.",
+      hint: (stats) => `Heal ${undercoverHeal(stats)}, half damage this round`,
       use(turn) {
         const healed = Math.min(undercoverHeal(turn.stats), turn.stats.maxVitality - turn.run.hp);
         turn.run.hp += healed;
         turn.state.undercover = true;
-        turn.addStatus("itchy", { itchy: itchPower(turn.run) });
-        turn.log(`${turn.run.name} slips into a disguise, heals ${healed} and starts itching. Half damage this round.`, "player");
+        turn.log(`${turn.run.name} slips into a disguise and heals ${healed}. Half damage this round.`, "player");
       },
     },
     toxicCaltrops: {
       name: "Toxic Caltrops",
       target: "all",
-      desc: `Scatter poisoned caltrops: ${CALTROPS_DAMAGE} damage to every enemy, which leave them Plagued for ${CALTROPS_ROUNDS} rounds.`,
-      hint: (_stats, run) => `${CALTROPS_DAMAGE} damage to each, Plagued ${plaguePower(run)} for ${CALTROPS_ROUNDS} rounds`,
+      desc: `Scatter poisoned caltrops: ${CALTROPS_DAMAGE} damage to every enemy, which leave them Plagued for ${CALTROPS_ROUNDS} rounds and Itchy.`,
+      hint: (_stats, run) => `${CALTROPS_DAMAGE} damage to each, Plagued ${plaguePower(run)} for ${CALTROPS_ROUNDS} rounds, Itchy ${itchPower(run)}`,
       use(turn, targets) {
         for (const enemy of targets) {
           const landed = turn.strike(enemy, CALTROPS_DAMAGE, this.name, { hasEffect: true, fixed: true });
-          if (landed && enemy.hp > 0) turn.afflict(enemy, "plagued", plaguePower(turn.run), CALTROPS_ROUNDS);
+          if (!landed || enemy.hp <= 0) continue;
+          turn.afflict(enemy, "plagued", plaguePower(turn.run), CALTROPS_ROUNDS);
+          turn.afflict(enemy, "itchy", itchPower(turn.run));
         }
       },
     },

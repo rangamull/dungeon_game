@@ -43,15 +43,15 @@ function options(run) {
 const ROLLOUTS = { oldcoot: (run) => cootRollout(run), rascal: (run) => rascalRollout(run) };
 const rolloutAction = (run) => (ROLLOUTS[run.classId] ?? spearmanRollout)(run);
 
-// Itchy Powder finishes or softens a target; Caltrops when several enemies can be plagued; Honed Blade before a hit.
+// Peek-a-Boo! finishes or softens a target; Caltrops when several enemies can be plagued; Honed Blade before a hit.
 function rascalRollout(run) {
   const { enemies, statuses } = run.combat;
   const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
   const has = (list, id) => list.some((s) => s.id === id);
-  if (weakest.hp <= playerStats(run).attack - weakest.shield) return ["itchyPowder", weakest.uid];
+  if (weakest.hp <= playerStats(run).attack - weakest.shield) return ["peekABoo", weakest.uid];
   if (enemies.length > 1 && enemies.some((e) => !has(e.statuses, "plagued"))) return ["toxicCaltrops"];
   if (!has(statuses, "honed")) return ["honedBlade"];
-  return ["itchyPowder", weakest.uid];
+  return ["peekABoo", weakest.uid];
 }
 
 function cootRollout(run) {

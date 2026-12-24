@@ -55,7 +55,7 @@ export const CLASSES = {
     sprite: "rascal",
     base: { maxVitality: 14, shield: 1, attack: 6, crit: 30, regen: 0 },
     points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
-    actions: ["itchyPowder", "undercover", "toxicCaltrops", "honedBlade"],
+    actions: ["peekABoo", "undercover", "toxicCaltrops", "honedBlade"],
     immunities: ["plagued"], // these statuses never land on this class
   },
 };
@@ -557,7 +557,7 @@ Object.assign(ENEMIES, {
   rockGolem: {
     name: "Rock Golem",
     sprite: "rockGolem",
-    maxVitality: 41,
+    maxVitality: 51,
     shield: 5,
     attack: 12,
     crit: 10,
@@ -575,11 +575,11 @@ Object.assign(ENEMIES, {
   lavaCrab: {
     name: "Lava Crab",
     sprite: "lavaCrab",
-    maxVitality: 40,
+    maxVitality: 45,
     shield: 4,
     attack: 11,
     crit: 10,
-    actions: ["clamp", "pumpIron"],
+    actions: ["whomp", "fireball", "clamp", "pumpIron"],
   },
   fireElemental: {
     name: "Fire Elemental",
@@ -645,7 +645,7 @@ export const TIERS = {
   },
   3: {
     name: "The Caldera",
-    standard: [["flamePixie", "flamePixie", "rockGolem"], ["fireSpirit"], [mutantMudCrab, "hermitCrab", "lavaCrab"]],
+    standard: [["flamePixie", "flamePixie", "rockGolem"], ["fireSpirit"], [mutantMudCrab, mutantHermitCrab, "lavaCrab"]],
     mutant: [[mutantPixie, mutantPixie, mutantGolem], [mutantGolem], [mutantSpirit], [mutantMudCrab, mutantHermitCrab, mutantLavaCrab]],
     boss: [["fireDragon"]],
   },
@@ -673,9 +673,9 @@ export const EVENTS = {
   cellar: { name: "Dank Cellar", desc: `Take 1 of ${RULES.cellarOfferCount} Cursed Relics. Once per tier.`, door: true },
   boss: {
     name: "Boss Fight",
-    desc: "+3 EXP and your choice of Major Relic.",
+    desc: "+2 EXP and your choice of Major Relic.",
     fight: true,
-    exp: 3,
+    exp: 2,
   },
 };
 
