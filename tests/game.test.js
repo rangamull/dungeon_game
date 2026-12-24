@@ -214,7 +214,7 @@ test("Tier 2 fights have the right line-ups", () => {
       ),
     );
   }
-  assert.deepEqual([...groups].sort(), ["clam+diver", "jellyfish+jellyfish+jellyfish"]);
+  assert.deepEqual([...groups].sort(), ["clam+diver", "jellyfish+jellyfish+jellyfish", "mudCrab+hermitCrab"]);
 });
 
 test("support moves are only used when they can do something", () => {

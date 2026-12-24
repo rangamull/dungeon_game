@@ -20,7 +20,8 @@ export function validActions(enemy, run) {
     if (move.once && (enemy.spent?.includes(id) || enemy.hp > enemy.maxVitality * move.maxHpShare)) return false;
     if (move.primes && hasStatus(statuses, move.primes)) return false;
     if (move.type === "summon") return enemies.length < RULES.maxEnemies;
-    if (move.type === "heal") return enemy.hp < enemy.maxVitality;
+    // A heal that also leaves a status (Shed) is only used while hurt, and not again while that status is active.
+    if (move.type === "heal") return enemy.hp < enemy.maxVitality && !(move.status && hasStatus(enemy.statuses, move.status));
     if (move.type === "sacrifice") return enemy.hp <= enemy.maxVitality * move.maxHpShare && supportTargets(enemy, move, enemies).length > 0;
     if (move.type === "selfBuff") return !hasStatus(enemy.statuses, move.status);
     if (SUPPORT.includes(move.type)) return supportTargets(enemy, move, enemies).length > 0;

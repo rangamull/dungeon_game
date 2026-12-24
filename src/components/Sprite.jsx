@@ -3,6 +3,37 @@
 const OUTLINE = "#2b1d14";
 
 const SPRITES = {
+  mudCrab: {
+    png: null,
+    palette: { o: OUTLINE, m: "#8a6a45", d: "#5c4329", l: "#b08d5e", y: "#ffd23f", e: "#2b1d14" },
+    mutantPalette: { m: "#5a7a3a", d: "#2f4a22", l: "#7fa35a", y: "#d8261c" },
+    rows: ["..y..........y..", "..o..........o..", ".oooooooooooooo.", "ommlmmdmmdmmlmmo", "ommmdmmmmmmdmmmo", "oeemmmmmmmmmmeeo", "oo..ommmmmmo..oo", "ollo........ollo", ".o.o.oo..oo.o.o.", "o.o.o.o..o.o.o.o"],
+  },
+  hermitCrab: {
+    png: null,
+    palette: { o: OUTLINE, h: "#8a5a2b", w: "#d9c8a8", s: "#e0b98f", e: "#2b1d14" },
+    mutantPalette: { h: "#5a2b6b", w: "#c9b8ff", s: "#8fbf6a" },
+    rows: [
+      "....oooooooo....",
+      "...ohhhhhhhho...",
+      "..ohwwhhhhwwho..",
+      ".ohwhhwwwwhhwho.",
+      ".ohhwwhhhhwwhho.",
+      "oohhhhhhhhhhhhoo",
+      ".osseesssseesso.",
+      "oossssssssssssoo",
+      ".osssssssssssso.",
+      "..oossssssssoo..",
+      ".oo..oo..oo..oo.",
+      "o.o..o.oo.o..o.o",
+    ],
+  },
+  lavaCrab: {
+    png: null,
+    palette: { o: OUTLINE, k: "#3b2a22", r: "#c4321f", f: "#ff8c2b", y: "#ffd24a", e: "#2b1d14" },
+    mutantPalette: { k: "#2d2a3b", r: "#9b59b6", f: "#b07cf0", y: "#e0c3ff" },
+    rows: ["..y..........y..", "..o..........o..", ".oooooooooooooo.", "okkfkkrkkrkkfkko", "okrfkkkyykkkfrko", "okkkrkeekeekrkko", "ooo.okkkkkko.ooo", "ofko........ofko", ".o.o.oo..oo.o.o.", "o.o.o.o..o.o.o.o"],
+  },
   spearman: {
     png: null,
     palette: { o: OUTLINE, h: "#c9cdd4", d: "#8b929e", s: "#f6c9a0", e: "#2b1d14", r: "#c4453c", b: "#3b6fb5", w: "#8a5a2b", t: "#e8edf2" },

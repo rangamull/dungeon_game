@@ -79,7 +79,7 @@ export const STATUSES = {
   },
   drink: {
     name: "Drink",
-    desc: "A swig of brew makes attacks hit harder.",
+    desc: "Attacks hit harder for a few rounds.",
     icon: "⚗",
     buff: true,
     mods: { attack: 2 },
@@ -114,7 +114,23 @@ export const STATUSES = {
     desc: "Shut tight, blocking much more of each hit.",
     icon: "🛡",
     buff: true,
-    mods: { shield: 5 },
+    mods: { shield: 6 },
+    rounds: 2,
+  },
+  shed: {
+    name: "Shed Shell",
+    desc: "Shell shed: thinner armour.",
+    icon: "◌",
+    buff: false,
+    mods: { shield: -2 },
+    rounds: 2,
+  },
+  pumpiron: {
+    name: "Pump Iron",
+    desc: "Bulked up: hits harder, but armour is thinner.",
+    icon: "⚒",
+    buff: true,
+    mods: { attack: 4, shield: -2 },
     rounds: 3,
   },
   breath: {
@@ -122,7 +138,7 @@ export const STATUSES = {
     desc: "A deep breath steadies both attack and defence.",
     icon: "○",
     buff: true,
-    mods: { attack: 2, shield: 1 },
+    mods: { attack: 3, shield: 1 },
     rounds: 2,
   },
   warcry: {
@@ -319,6 +335,12 @@ export const ENEMY_ACTIONS = {
   deadlyClaws: { name: "Deadly Claws", type: "selfBuff", status: "deadlyClaws", primes: "plagued", desc: "Venom coats its claws, so its next attack leaves the target Plagued." },
   // once: one use per fight, taken as soon as Vitality is down to maxHpShare.
   summonElemental: { name: "Summon Fire Elemental", type: "summon", summon: "fireElemental", once: true, maxHpShare: 0.5, desc: "Summons a Fire Elemental to join the fight. Only once per fight." },
+
+  // Crabs. shed heals itself but thins its Shield; snipSnip leaves the attacker riled up; suture heals an ally only.
+  shed: { name: "Shed", type: "heal", status: "shed", heal: 6, desc: "Sheds its shell, healing itself but thinning its Shield for a few rounds." },
+  snipSnip: { name: "Snip Snip", type: "attack", selfStatus: "drink", desc: "Snips and clips at the target, and grows riled up, hitting harder for a few rounds." },
+  suture: { name: "Suture", type: "teamHeal", heal: 5, allyOnly: true, desc: "Attends to an ally, healing its wounds. Cannot heal itself." },
+  pumpIron: { name: "Pump Iron", type: "selfBuff", status: "pumpiron", desc: "Rapidly trains its body, gaining Attack but losing Shield for a few rounds." },
 };
 
 export const ENEMIES = {
@@ -351,6 +373,15 @@ export const ENEMIES = {
     attack: 6,
     crit: 10,
     actions: ["tinker", "toss", "drink"],
+  },
+  mudCrab: {
+    name: "Mud Crab",
+    sprite: "mudCrab",
+    maxVitality: 15,
+    shield: 3,
+    attack: 3,
+    crit: 0,
+    actions: ["whomp", "clamp", "shed"],
   },
   mutantGnome: {
     name: "Mutant Gnome",
@@ -403,6 +434,15 @@ Object.assign(ENEMIES, {
     attack: 6,
     crit: 6,
     actions: ["snap", "clamp"],
+  },
+  hermitCrab: {
+    name: "Hermit Crab",
+    sprite: "hermitCrab",
+    maxVitality: 24,
+    shield: 3,
+    attack: 7,
+    crit: 15,
+    actions: ["snipSnip", "clamp", "suture"],
   },
   diver: {
     name: "Pearl Diver",
@@ -474,6 +514,15 @@ Object.assign(ENEMIES, {
     crit: 10,
     actions: ["fireball", "barrier", "summonPixie", "flameRite"],
   },
+  lavaCrab: {
+    name: "Lava Crab",
+    sprite: "lavaCrab",
+    maxVitality: 40,
+    shield: 4,
+    attack: 11,
+    crit: 10,
+    actions: ["clamp", "pumpIron"],
+  },
   // A Flame Pixie with more Vitality. Only the Fire Dragon summons it.
   fireElemental: {
     name: "Fire Elemental",
@@ -514,12 +563,13 @@ const mutate = (id) => {
 };
 const [mutantJelly, mutantClam, mutantDiver] = ["jellyfish", "clam", "diver"].map(mutate);
 const [mutantPixie, mutantGolem, mutantSpirit] = ["flamePixie", "rockGolem", "fireSpirit"].map(mutate);
+const [mutantMudCrab, mutantHermitCrab, mutantLavaCrab] = ["mudCrab", "hermitCrab", "lavaCrab"].map(mutate);
 
 export const TIERS = {
   1: {
     name: "The Forest",
-    standard: [["rabbit", "rabbit"], ["gnome"]],
-    mutant: [["mutantRabbit", "mutantRabbit"], ["mutantGnome"]],
+    standard: [["rabbit", "rabbit"], ["gnome"], ["rabbit", "mudCrab"]],
+    mutant: [["mutantRabbit", "mutantRabbit"], ["mutantGnome"], ["mutantRabbit", "mutantMudCrab"]],
     boss: [["treant"], ["ivy"]], // one group is picked at random
   },
   2: {
@@ -527,17 +577,19 @@ export const TIERS = {
     standard: [
       ["jellyfish", "jellyfish", "jellyfish"],
       ["clam", "diver"],
+      ["mudCrab", "hermitCrab"],
     ],
     mutant: [
       [mutantJelly, mutantJelly, mutantJelly],
       [mutantClam, mutantDiver],
+      [mutantMudCrab, mutantHermitCrab],
     ],
     boss: [["merman", "mermaid"], ["orca"]],
   },
   3: {
     name: "The Caldera",
-    standard: [["flamePixie", "flamePixie", "rockGolem"], ["fireSpirit"]],
-    mutant: [[mutantPixie, mutantPixie, mutantGolem], [mutantGolem], [mutantSpirit]],
+    standard: [["flamePixie", "flamePixie", "rockGolem"], ["fireSpirit"], [mutantMudCrab, "hermitCrab", "lavaCrab"]],
+    mutant: [[mutantPixie, mutantPixie, mutantGolem], [mutantGolem], [mutantSpirit], [mutantMudCrab, mutantHermitCrab, mutantLavaCrab]],
     boss: [["fireDragon"]],
   },
 };
