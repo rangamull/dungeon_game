@@ -15,7 +15,7 @@ const honedCrit = STATUSES.honed.mods.crit;
 const itchPower = (run) => ITCH_BASE + Math.floor(run.charLevel / ITCH_LEVELS);
 const plaguePower = (run) => PLAGUE_BASE + Math.floor(run.charLevel / PLAGUE_LEVELS);
 // Undercover Operation heals half of Attack plus Shield, rounded up.
-const undercoverHeal = (stats) => Math.ceil((stats.attack + stats.shield) / 2);
+const undercoverHeal = (stats) => Math.ceil((stats.attack + stats.shield) / 3);
 // Peek-a-Boo! hits for Attack minus the Rascal's level, never below 0.
 const peekDamage = (stats, run) => Math.max(0, stats.attack - run.charLevel);
 
@@ -39,7 +39,7 @@ export default {
     undercover: {
       name: "Undercover Operation",
       target: "none",
-      desc: "Heal half of Attack plus Shield. Take half damage from attacks this round.",
+      desc: "Small heal & Take half damage from attacks this round.",
       hint: (stats) => `Heal ${undercoverHeal(stats)}, half damage this round`,
       use(turn) {
         const healed = Math.min(undercoverHeal(turn.stats), turn.stats.maxVitality - turn.run.hp);
