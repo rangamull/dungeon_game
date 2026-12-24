@@ -164,7 +164,7 @@ test("cake heals, and its buff lasts to the end of the next event", () => {
   addBuff(run, { id: "x", name: "x", text: "x", mods: { attack: 1 }, duration: 1 });
 });
 
-test("a full run reaches the boss and Demo Complete", () => {
+test("a full run reaches the boss and Game Complete", () => {
   let run = createRun("T", "spearman");
   for (let guard = 0; guard < 200 && run.screen !== "victory"; guard++) {
     if (run.screen === "combat" && !run.combat.over) {

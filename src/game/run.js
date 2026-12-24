@@ -166,7 +166,7 @@ export function proceed(prev, rng = Math.random) {
   }
   const finished = run.combat?.over === "victory" || run.room?.done;
   if (!finished) return prev;
-  // The final boss ends the demo: straight to the victory screen, no Level Up screen or Major Relic choice.
+  // The final boss ends the game: straight to the victory screen, no Level Up screen or Major Relic choice.
   if (run.combat?.type === "boss" && run.tier === RULES.finalTier) {
     run.levelUp = null;
     run.relicChoices = [];

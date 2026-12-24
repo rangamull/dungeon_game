@@ -16,7 +16,7 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
   return (
     <main className="screen title">
       <h1>Verdant Depths</h1>
-      <p className="muted">Demo · Tiers 1–3</p>
+      <p className="muted">Adventure Start · Hero select</p>
       <form
         className="panel"
         onSubmit={(e) => {

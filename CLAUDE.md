@@ -1,6 +1,6 @@
 # Verdant Depths
 
-Turn-based dungeon-crawler roguelike demo: React 19 + Vite, plain JavaScript (ESM), no backend. Three tiers, seven levels each, two playable classes. Setup and npm scripts are in `README.md`.
+Turn-based dungeon-crawler roguelike game: React 19 + Vite, plain JavaScript (ESM), no backend. Three tiers, seven levels each, two playable classes. Setup and npm scripts are in `README.md`.
 
 ## Task guides
 
