@@ -810,21 +810,6 @@ test("Undercover halves the damage of every attack that round", () => {
   assert.ok(logText(last(resolveRound(plain, "honedBlade", null, never))).includes("9 damage."));
 });
 
-test("the Rascal is immune to Plague but not to other debuffs", () => {
-  const plagueFoe = foe("gnome", { attack: 0 });
-  const run = rascal([plagueFoe]);
-  run.combat.intents = [{ uid: "gnome-0", action: "toxicShot", targetUid: null }];
-  const end = last(resolveRound(run, "honedBlade", null, never));
-  assert.ok(!end.combat.statuses.some((s) => s.id === "plagued"));
-  assert.ok(logText(end).includes(`immune to ${STATUSES.plagued.name}`));
-
-  const spear = createRun("S", "spearman", () => 0);
-  spear.combat.enemies = [foe("gnome", { attack: 0 })];
-  delete spear.combat.intents;
-  spear.combat.intents = [{ uid: "gnome-0", action: "toxicShot", targetUid: null }];
-  assert.ok(last(resolveRound(spear, "lunge", "gnome-0", never)).combat.statuses.some((s) => s.id === "plagued"));
-});
-
 test("Honed Blade adds Crit for the next turn only", () => {
   let run = rascal([foe("gnome", { attack: 0 })]);
   const { crit } = playerStats(run);
@@ -986,6 +971,18 @@ test("Hungry Blade can kill the player, and is named as the cause", () => {
   run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
   run.hp = 1;
   const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.combat.over, "defeat");
+  assert.equal(end.killedBy, RELICS.hungryBlade.name);
+});
+
+test("Hungry Blade that drops the player to zero on the killing blow is a defeat, not a win", () => {
+  const run = createRun("H", "spearman", () => 0);
+  grantRelic(run, "hungryBlade");
+  run.combat.enemies = [foe("gnome", { hp: 1, attack: 0 })];
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  run.hp = 1;
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.hp, 0);
   assert.equal(end.combat.over, "defeat");
   assert.equal(end.killedBy, RELICS.hungryBlade.name);
 });

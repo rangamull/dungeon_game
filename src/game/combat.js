@@ -36,6 +36,11 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   const won = (fx) => {
     removeDead();
     if (c.enemies.length) return false;
+    // A killing blow that a Cursed Relic's self-damage finishes off is still a death.
+    if (run.hp <= 0) {
+      defeat(selfHarm ?? "a Cursed Relic", fx);
+      return true;
+    }
     winFight(run, rng);
     snap(fx);
     return true;

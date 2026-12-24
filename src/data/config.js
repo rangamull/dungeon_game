@@ -53,10 +53,9 @@ export const CLASSES = {
     name: "Rascal",
     blurb: "A cheeky street urchin who fights dirty, plays tricks and crits hard.",
     sprite: "rascal",
-    base: { maxVitality: 14, shield: 1, attack: 6, crit: 30, regen: 0 },
+    base: { maxVitality: 14, shield: 1, attack: 6, crit: 25, regen: 0 },
     points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
     actions: ["peekABoo", "undercover", "toxicCaltrops", "honedBlade"],
-    immunities: ["plagued"], // these statuses never land on this class
   },
 };
 
@@ -268,7 +267,7 @@ export const STATUSES = {
     desc: "A killing edge: far more likely to crit on your next turn.",
     icon: "⚒",
     buff: true,
-    mods: { crit: 120 },
+    mods: { crit: 95 },
     rounds: 2,
   },
   emberhide: {

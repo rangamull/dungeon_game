@@ -4,7 +4,7 @@ import { RULES } from "../src/data/config.js";
 import { CLASS_LOGIC } from "../src/game/characterClass/index.js";
 import { resolveRound } from "../src/game/combat.js";
 import { isFlinched } from "../src/game/combatRules.js";
-import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor, proceed, takeRelic, trainStat } from "../src/game/run.js";
+import { beginBossFight, chooseRelic, createRun, descend, drinkPotion, enterDoor, finishLevelUp, proceed, takeRelic, trainStat } from "../src/game/run.js";
 import { playerStats } from "../src/game/stats.js";
 
 const MAX_ROUNDS = 40;
@@ -143,6 +143,7 @@ export function playRun(seed, rollouts, classId = "spearman") {
       entered[run.tier] = { level: run.charLevel, ...playerStats(run) };
     } else if (run.screen === "doorways") run = enterDoor(run, chooseDoor(run), dice);
     else if (run.screen === "room" && !run.room.done) run = visitRoom(run);
+    else if (run.screen === "levelup") run = finishLevelUp(run, dice);
     else run = proceed(run, dice);
   }
   const won = run.screen === "victory";

@@ -6,9 +6,9 @@ import { STATUSES } from "../../data/config.js";
 const ITCH_BASE = 2;
 const ITCH_LEVELS = 2; // one point of Itch per this many levels
 const PLAGUE_BASE = 2;
-const PLAGUE_LEVELS = 2; // one point of Plague per this many levels
+const PLAGUE_LEVELS = 3; // one point of Plague per this many levels
 const CALTROPS_DAMAGE = 1; // flat, ignores Shield and cannot crit
-const CALTROPS_ROUNDS = 5; // how long Caltrops' Plague lasts on each enemy
+const CALTROPS_ROUNDS = 4; // how long Caltrops' Plague lasts on each enemy
 const honedCrit = STATUSES.honed.mods.crit;
 
 // Itch and Plague strengths grow slowly with level.
