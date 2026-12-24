@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLASSES, ENEMIES, ENEMY_ACTIONS, POINT_VALUES, RULES, STATUSES } from "../src/data/config.js";
+import { CLASSES, ENEMIES, ENEMY_ACTIONS, POINT_VALUES, RELICS, RULES, STATUSES } from "../src/data/config.js";
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
@@ -179,7 +179,7 @@ test("a full run reaches the boss and Game Complete", () => {
     else if (run.screen === "reward") run = chooseRelic(run, run.relicChoices[0]);
     else if (run.screen === "bossintro") run = beginBossFight(run);
     else if (run.screen === "doorways") run = enterDoor(run, run.doors[0]);
-    else if (run.screen === "room" && !run.room.done) run = { chest: takeRelic, potion: drinkPotion, training: trainStat }[run.room.type](run, run.room.offers[0]);
+    else if (run.screen === "room" && !run.room.done) run = { chest: takeRelic, cellar: takeRelic, potion: drinkPotion, training: trainStat }[run.room.type](run, run.room.offers[0]);
     else run = proceed(run);
   }
   assert.equal(run.screen, "victory");
@@ -318,6 +318,18 @@ test("crit above 100% is the chance to double instead", () => {
   assert.equal(rollAttack(10, 100, () => 0).damage, 15);
 });
 
+test("a Secret Tome picked from a boss reward shows the Level Up screen before the next stop", () => {
+  const run = createRun("T", "spearman", () => 0);
+  Object.assign(run, { screen: "reward", tier: 1, level: 7, relicChoices: ["tome", "kunai"] });
+  run.combat = { ...run.combat, rewards: [], over: "victory", type: "boss" };
+  const picked = chooseRelic(run, "tome");
+  assert.equal(picked.screen, "levelup");
+  assert.equal(picked.levelUp.level, picked.charLevel);
+  const next = finishLevelUp(picked);
+  assert.equal(next.levelUp, null);
+  assert.equal(next.screen, "tierclear");
+});
+
 test("the final boss goes straight to victory, with no Level Up or relic choice", () => {
   const run = fight([foe("fireDragon", { hp: 1 })], { level: 7, tier: RULES.finalTier, screen: "combat" });
   run.combat.type = "boss";
@@ -339,7 +351,7 @@ test("a beaten boss offers two relics and only one can be taken", () => {
   assert.equal(reward.screen, "reward");
   assert.equal(new Set(reward.relicChoices).size, 2);
   const [first, second] = reward.relicChoices;
-  const next = chooseRelic(reward, first);
+  const next = finishLevelUp(chooseRelic(reward, first)); // a Secret Tome first shows its Level Up
   assert.equal(next.screen, "tierclear");
   assert.deepEqual(next.relics, [first]);
   assert.equal(chooseRelic(next, second), next);
@@ -556,7 +568,7 @@ test("Phoenix Tear heals fully and removes active buffs but keeps relics", () =>
 
 // Coot expectations follow config.js, so retuning its stats does not break them.
 const { maxVitality: cootHp, attack: cootAttack, regen: cootRegen } = CLASSES.oldcoot.base;
-const regenHeal = (bonus = 0) => Math.ceil((cootHp * (cootRegen + bonus)) / 100);
+const regenHeal = (bonus = 0) => Math.max(1, Math.floor((cootHp * (cootRegen + bonus)) / 100));
 
 const coot = (enemies, overrides = {}) => {
   const run = createRun("C", "oldcoot", () => 0);
@@ -801,4 +813,160 @@ test("Honed Blade adds Crit for the next turn only", () => {
   assert.equal(playerStats(run).crit, crit + STATUSES.honed.mods.crit);
   run = last(resolveRound(run, "itchyPowder", "gnome-0", never));
   assert.equal(playerStats(run).crit, crit);
+});
+
+// Dank Cellar and Cursed Relics.
+const seqRng = (seed) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+test("the Dank Cellar offers Cursed Relics, but never one banned for the class", () => {
+  const run = Object.assign(
+    createRun("O", "oldcoot", () => 0),
+    { screen: "doorways", doors: ["cellar"] },
+  );
+  const cellar = enterDoor(run, "cellar", () => 0);
+  assert.equal(cellar.room.type, "cellar");
+  assert.equal(cellar.room.offers.length, RULES.cellarOfferCount);
+  assert.ok(!cellar.room.offers.includes("monkeyPaw"));
+  assert.ok(cellar.room.offers.every((id) => RELICS[id].tier === "cursed"));
+  const taken = takeRelic(cellar, cellar.room.offers[0]);
+  assert.deepEqual(taken.relics, [cellar.room.offers[0]]);
+  assert.equal(taken.room.done, true);
+});
+
+test("the Rascal is never offered Mankey Gauntlets", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const run = Object.assign(
+      createRun("R", "rascal", () => 0),
+      { screen: "doorways", doors: ["cellar"] },
+    );
+    assert.ok(!enterDoor(run, "cellar", seqRng(seed)).room.offers.includes("mankeyGauntlets"));
+  }
+});
+
+test("the Dank Cellar is offered at most once per tier", () => {
+  const run = Object.assign(
+    createRun("D", "spearman", () => 0),
+    { screen: "doorways", divingRods: 50, cellarTier: 1 },
+  );
+  for (let seed = 1; seed <= 40; seed++) assert.ok(!rerollDoors(run, seqRng(seed)).doors.includes("cellar"));
+  const fresh = Object.assign(
+    createRun("D", "spearman", () => 0),
+    { screen: "doorways", divingRods: 50, cellarTier: null },
+  );
+  const offered = [...Array(40).keys()].map((i) => rerollDoors(fresh, seqRng(i + 1))).find((r) => r.doors.includes("cellar"));
+  assert.equal(offered.cellarTier, offered.tier);
+});
+
+test("Monkey Paw adds Attack and Crit and takes a point of Shield", () => {
+  const run = createRun("M", "spearman", () => 0);
+  const before = playerStats(run);
+  grantRelic(run, "monkeyPaw");
+  const after = playerStats(run);
+  assert.equal(after.attack, before.attack + 2);
+  assert.equal(after.crit, before.crit + 5);
+  assert.equal(after.shield, before.shield - 1);
+});
+
+test("Mankey Gauntlets keep Plagued 2 on the player through every round of a fight", () => {
+  const run = createRun("G", "spearman", () => 0);
+  run.relics = ["mankeyGauntlets"];
+  run.screen = "doorways";
+  run.doors = ["standard"];
+  let next = enterDoor(run, "standard", () => 0);
+  assert.ok(next.combat.statuses.some((s) => s.id === "cursedGauntlets" && s.permanent));
+  next.combat.enemies = [foe("gnome", { attack: 0 })];
+  next.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  for (let i = 0; i < 5; i++) next = last(resolveRound(next, "prepare", null, never)); // a Spearman's no-target action
+  assert.ok(next.combat.statuses.some((s) => s.id === "cursedGauntlets"));
+});
+
+test("Crimson Mail makes attacks hit the Vitality harder by 2 before Shield", () => {
+  const run = createRun("C", "spearman", () => 0);
+  run.combat.enemies = [foe("gnome", { attack: 10 })];
+  run.combat.intents = [{ uid: "gnome-0", action: "toss", targetUid: null }];
+  run.combat.statuses = [{ id: "crimsonMail", rounds: 1, permanent: true }];
+  const end = last(resolveRound(run, "prepare", null, never));
+  assert.ok(logText(end).includes("11 damage.")); // 10 + 2 susceptible - 1 Shield
+});
+
+test("Crimson Mail lifesteal heals 25% of the damage a blow dealt, rounded down", () => {
+  const run = createRun("C", "spearman", () => 0);
+  run.combat.enemies = [foe("gnome", { attack: 0 })];
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  run.combat.statuses = [{ id: "crimsonMail", rounds: 1, permanent: true }];
+  run.hp = 10;
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.hp, 10 + Math.floor((playerStats(run).attack * 25) / 100)); // 6 damage, so 1 back
+  assert.ok(logText(end).includes("heals 1"));
+});
+
+test("Thorny Dagger: a landed attack leaves Itchy 2 for 2 rounds on the target and on you", () => {
+  const run = createRun("T", "spearman", () => 0);
+  run.relics = ["thornyDagger"];
+  run.combat.enemies = [foe("gnome", { attack: 0 })];
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  for (const statuses of [end.combat.enemies[0].statuses, end.combat.statuses]) {
+    const itch = statuses.find((s) => s.id === "itchy");
+    assert.equal(itch.mods.itchy, 2);
+    assert.equal(itch.rounds, 1); // two rounds, one round-end gone
+  }
+});
+
+test("Cursed Mirror: permanent Reflection 2, and -4 Max Vitality", () => {
+  const run = createRun("M", "spearman", () => 0);
+  const before = playerStats(run).maxVitality;
+  grantRelic(run, "cursedMirror");
+  assert.equal(playerStats(run).maxVitality, before - 4);
+  const fight = enterDoor(
+    Object.assign(
+      createRun("M", "spearman", () => 0),
+      { screen: "doorways", doors: ["standard"], relics: ["cursedMirror"] },
+    ),
+    "standard",
+    () => 0,
+  );
+  assert.ok(fight.combat.statuses.some((s) => s.id === "cursedMirror" && s.permanent));
+});
+
+test("Leech Ring: -2 Attack, and Lifesteal 15 from the start of each fight", () => {
+  const run = createRun("L", "spearman", () => 0);
+  const before = playerStats(run).attack;
+  grantRelic(run, "leechRing");
+  assert.equal(playerStats(run).attack, before - 2);
+  const fight = enterDoor(
+    Object.assign(
+      createRun("L", "spearman", () => 0),
+      { screen: "doorways", doors: ["standard"], relics: ["leechRing"] },
+    ),
+    "standard",
+    () => 0,
+  );
+  assert.ok(fight.combat.statuses.some((s) => s.id === "leechRing" && s.permanent));
+});
+
+test("Hungry Blade: +4 Attack, and each landed attack costs 1 Vitality", () => {
+  const run = createRun("H", "spearman", () => 0);
+  const before = playerStats(run).attack;
+  grantRelic(run, "hungryBlade");
+  assert.equal(playerStats(run).attack, before + 4);
+  run.combat.enemies = [foe("gnome", { attack: 0 })];
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  run.hp = 10;
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.hp, 9);
+});
+
+test("Hungry Blade can kill the player, and is named as the cause", () => {
+  const run = createRun("H", "spearman", () => 0);
+  grantRelic(run, "hungryBlade");
+  run.combat.enemies = [foe("gnome", { attack: 0 })];
+  run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
+  run.hp = 1;
+  const end = last(resolveRound(run, "lunge", "gnome-0", never));
+  assert.equal(end.combat.over, "defeat");
+  assert.equal(end.killedBy, RELICS.hungryBlade.name);
 });

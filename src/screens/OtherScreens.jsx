@@ -1,7 +1,7 @@
 import { Relics, StatList, Statuses, withKeys } from "../components/common.jsx";
 import Sprite from "../components/Sprite.jsx";
 import { CLASSES, ENEMIES, EVENTS, POINT_VALUES, POTIONS, RELICS, RULES, TIERS } from "../data/config.js";
-import { availableStats, describeMods, LABELS } from "../game/stats.js";
+import { availableStats, describeMods, LABELS, levelUpStats } from "../game/stats.js";
 
 function Status({ run }) {
   return (
@@ -48,11 +48,11 @@ export function RoomScreen({ run, onDrink, onTake, onTrain, onProceed }) {
     <main className="screen">
       <h2>{EVENTS[room.type].name}</h2>
       <Sprite name={room.type} size={128} />
-      {!room.done && room.type === "chest" && (
+      {!room.done && (room.type === "chest" || room.type === "cellar") && (
         <div className="row">
           {room.offers.map((id) => (
             <button type="button" key={id} className="card" onClick={() => onTake(id)} data-relic={id}>
-              <Sprite name="chest" size={64} />
+              <Sprite name={RELICS[id].sprite} size={64} />
               <b>{RELICS[id].name}</b>
               <small>{RELICS[id].text}</small>
             </button>
@@ -63,7 +63,7 @@ export function RoomScreen({ run, onDrink, onTake, onTrain, onProceed }) {
         <div className="row">
           {room.offers.map((id) => (
             <button type="button" key={id} className="card" onClick={() => onDrink(id)} data-potion={id}>
-              <Sprite name="potion" size={64} />
+              <Sprite name={POTIONS[id].sprite} size={64} />
               <b>{POTIONS[id].name}</b>
               <small>
                 {POTIONS[id].text}
@@ -119,8 +119,9 @@ export function BossIntroScreen({ run, onContinue }) {
 // Shows the stats before and after a level gain, for the stats this class can grow.
 export function LevelUpScreen({ run, onContinue }) {
   const { levelUp } = run;
+  const { from, to } = levelUpStats(run);
   const format = (key, value) => (key === "crit" || key === "regen" ? `${value}%` : `${value}`);
-  const atMax = (key) => key === "regen" && levelUp.to.regen >= RULES.maxRegen;
+  const atMax = (key) => key === "regen" && to.regen >= RULES.maxRegen;
   return (
     <main className="screen levelup">
       <h1>Levelled up!</h1>
@@ -144,12 +145,12 @@ export function LevelUpScreen({ run, onContinue }) {
                   <Sprite name={TRAINING_ICON[key]} size={32} />
                 </td>
                 <th scope="row">{LABELS[key]}</th>
-                <td className="before">{format(key, levelUp.from[key])}</td>
+                <td className="before">{format(key, from[key])}</td>
                 <td className="arrow" aria-hidden="true">
                   →
                 </td>
-                <td className={atMax(key) ? "after max" : levelUp.to[key] > levelUp.from[key] ? "after up" : "after"}>
-                  {format(key, levelUp.to[key])}
+                <td className={atMax(key) ? "after max" : to[key] > from[key] ? "after up" : "after"}>
+                  {format(key, to[key])}
                   {atMax(key) && <small className="note"> (max regen reached)</small>}
                 </td>
               </tr>
@@ -173,7 +174,7 @@ export function RewardScreen({ run, onChoose }) {
       <div className="row">
         {run.relicChoices.map((id) => (
           <button type="button" key={id} className="card" onClick={() => onChoose(id)} data-relic={id}>
-            <Sprite name="chest" size={72} />
+            <Sprite name={RELICS[id].sprite} size={72} />
             <b>{RELICS[id].name}</b>
             <small>{RELICS[id].text}</small>
           </button>

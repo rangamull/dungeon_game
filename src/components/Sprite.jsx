@@ -399,6 +399,7 @@ const SPRITES = {
   tearoom: { palette: { o: OUTLINE, c: "#e8edf2", t: "#7cae4a", s: "#ffffff" }, rows: ["..s..s..", "...s..s.", "........", "ooooooo.", "ottttcoo", "occcccoo", ".occco..", "ooooooo."] },
   potion: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#e0567a", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
   chest: { palette: { o: OUTLINE, w: "#a8692d", g: "#f2c14e" }, rows: ["........", ".oooooo.", "owwwwwwo", "oggggggo", "owwggwwo", "owwwwwwo", "oggggggo", "oooooooo"] },
+  cellar: { palette: { o: OUTLINE, w: "#6b4a2a", h: "#9aa3ad" }, rows: ["..oooo..", ".oowwoo.", "owwwwwwo", "ohhhhhho", "owwwwwwo", "ohhhhhho", "owwwwwwo", ".oooooo."] },
   boss: { palette: { o: OUTLINE, g: "#f2c14e", r: "#d0402f" }, rows: ["........", "o..oo..o", "og.gg.go", "oggggggo", "ogrggrgo", "oggggggo", "oooooooo", "........"] },
   heart: { palette: { r: "#d8261c", w: "#ff8a80" }, rows: [".rr..rr.", "rwrrrrrr", "rrrrrrrr", "rrrrrrrr", ".rrrrrr.", "..rrrr..", "...rr...", "........"] },
   sword: { palette: { s: "#cfd6de", h: "#8a5a2b", g: "#b8864b", p: "#f2c14e" }, rows: [".p..s....", "pppsss...", ".p.sss...", "...sss...", "...sss...", "...sss...", "..ggggg..", "....h....", "...hhh..."] },
@@ -407,6 +408,47 @@ const SPRITES = {
   stars: { palette: { g: "#3fbf3f" }, rows: ["..g.....g.....g..", ".ggg...ggg...ggg.", "ggggg.ggggg.ggggg", ".ggg...ggg...ggg.", "g...g.g...g.g...g"] },
   training: { palette: { o: OUTLINE, r: "#c4453c", w: "#f5f1e6" }, rows: ["..oooo..", ".orrrro.", "orwwwwro", "orwrrwro", "orwrrwro", "orwwwwro", ".orrrro.", "..oooo.."] },
   stick: { palette: { o: OUTLINE, w: "#a8692d", h: "#d9a066" }, rows: ["ow....wo", ".ow..wo.", "..owwo..", "...ww...", "...hw...", "...hw...", "...ww...", "...oo..."] },
+
+  // Potions: a bottle whose liquid colour is the potion's identity.
+  potionStone: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#9aa3ad", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionMoss: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#5fae3f", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionEmber: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#f08a24", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionHawk: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#f2c14e", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionGuardian: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#3b6fb5", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionGoop: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#9be31f", b: "#8a5a2b", w: "#ffffff" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".olwllo.", ".ollwlo.", "..oooo.."] },
+  potionHistamine: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#e0567a", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionTonic: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#3fbfa8", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionPhoenix: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#ff7a1a", y: "#ffd23f" }, rows: ["..yyy...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+  potionInsight: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#a78bd0", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
+
+  // Minor relics.
+  relicBrokenShield: { palette: { o: OUTLINE, s: "#cfd6de", b: "#3b6fb5" }, rows: ["oooooooo", "osssssso", "ossoosso", "osbbbbso", "osbbbbso", ".osbbso.", "..osso..", "...oo..."] },
+  relicRustyDagger: { palette: { o: OUTLINE, s: "#cfd6de", r: "#b5651d", h: "#8a5a2b" }, rows: ["......oo", ".....oso", "....osro", "...osro.", "..osro..", ".ooo....", "ohho....", "oho....."] },
+  relicMonocle: { palette: { o: OUTLINE, g: "#cfe9f5", h: "#f2c14e", c: "#8a5a2b", w: "#ffffff" }, rows: ["..oooo..", ".ohhhho.", "ohggggho", "ohgwggho", "ohggggho", ".ohhhho.", "...cc...", "..c....."] },
+  relicBandaid: { palette: { o: OUTLINE, t: "#e8c39a", p: "#ffffff", d: "#c4453c" }, rows: ["........", ".oooooo.", "ottppppo", "ottppdpo", "ottppppo", ".otttto.", "..oooo..", "........"] },
+  relicInjectable: { palette: { o: OUTLINE, c: "#d7f0ff", r: "#d8261c", h: "#8a8f98", s: "#cfd6de" }, rows: ["...hh...", "..oooo..", "..occo..", "..orro..", "..orro..", "..occo..", "...oo...", "...ss..."] },
+  relicSewingKit: { palette: { o: OUTLINE, b: "#4a8bd6", w: "#f5f1e6" }, rows: ["oooooooo", "obbbbbbo", "oooooooo", "obbbbbbo", "oooooooo", "obbbbbbo", "oooooooo", "......w."] },
+  relicCake: { palette: { o: OUTLINE, c: "#7a4a2a", w: "#f5f1e6", r: "#d8261c" }, rows: ["....r...", "...oo...", "owwwwwwo", "owwwwwwo", "occcccco", "occcccco", "oooooooo", "........"] },
+  relicSilveredDagger: { palette: { o: OUTLINE, s: "#e6ecf2", c: "#9aa3ad", g: "#f2c14e" }, rows: ["......oo", ".....oso", "....osso", "...ossco", "..osco..", ".ggg....", "gog.....", "o......."] },
+  relicEyeglass: { palette: { o: OUTLINE, g: "#cfe9f5" }, rows: ["........", "ooo..ooo", "ogo..ogo", "ogo..ogo", "ooo..ooo", "........", "........", "........"] },
+  relicIronBracer: { palette: { o: OUTLINE, i: "#8a8f98", s: "#cfd6de" }, rows: ["..oooo..", ".oossoo.", "oisssiso", "oisssiso", "oisssiso", "oisssiso", ".oossoo.", "..oooo.."] },
+  relicRoids: { palette: { o: OUTLINE, c: "#d7f0ff", g: "#5fae3f", h: "#8a8f98", s: "#cfd6de" }, rows: ["...hh...", "..oooo..", "..occo..", "..oggo..", "..oggo..", "..occo..", "...oo...", "...ss..."] },
+
+  // Major relics.
+  relicFairyBottle: { palette: { o: OUTLINE, c: "#d7f0ff", f: "#ffd23f", p: "#f5a6d8", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "..occo..", ".occcco.", ".occfco.", ".occpco.", ".occcco.", "..oooo.."] },
+  relicGauntlet: { palette: { o: OUTLINE, s: "#8a8f98", p: "#cfd6de" }, rows: ["..o.o.o.", ".oooooo.", "osssssso", "osssssso", "oosssso.", ".osssso.", "..oooo..", "........"] },
+  relicKunai: { palette: { o: OUTLINE, s: "#cfd6de", r: "#8a5a2b", g: "#f2c14e" }, rows: ["......oo", ".....oso", "....oso.", "...oso..", "..oso...", ".ogo....", "rgr.....", "o......."] },
+  relicAcupuncture: { palette: { o: OUTLINE, s: "#cfd6de", w: "#f5f1e6", r: "#d8261c" }, rows: ["..s.s.s.", "..s.s.s.", "oooooooo", "owwwwwwo", "owwrrwwo", "owwrrwwo", "owwwwwwo", "oooooooo"] },
+  relicTome: { palette: { o: OUTLINE, r: "#7a2e8a", p: "#f5f1e6", g: "#f2c14e" }, rows: ["oooooooo", "orrrrrro", "orpppppo", "ogpppppo", "orpppppo", "orrrrrro", "oooooooo", "........"] },
+
+  // Cursed relics.
+  relicMonkeyPaw: { palette: { o: OUTLINE, m: "#8a6a45", w: "#f5f1e6" }, rows: ["w.w..w.w", "omo..omo", "ommoommo", "ommmmmmo", ".ommmmo.", "..oooo..", "........", "........"] },
+  relicMankeyGauntlets: { palette: { o: OUTLINE, d: "#5c4329", m: "#8a6a45", p: "#a78bd0" }, rows: ["..o.o.o.", ".oooooo.", "oddddddo", "odmmmmdo", "oodmmdo.", ".ommpmo.", "..oooo..", "........"] },
+  relicCrimsonMail: { palette: { o: OUTLINE, r: "#c4453c", d: "#7a1f1a", s: "#cfd6de" }, rows: ["o.oooo.o", "orrrrrro", "orrsrsro", "orrrrrro", "orrsrsro", "orrrrrro", ".orrrro.", "..oooo.."] },
+  relicThornyDagger: { palette: { o: OUTLINE, s: "#cfd6de", g: "#3fbf3f", h: "#8a5a2b" }, rows: ["......oo", ".....oso", "....osgo", "...osgo.", "..osgo..", ".ooo....", "ohho....", "oho....."] },
+  relicCursedMirror: { palette: { o: OUTLINE, m: "#4a3a6a", s: "#e6ecf2", w: "#ffffff" }, rows: ["..oooo..", ".ommmmo.", "omsswsmo", "omssssmo", "omssssmo", ".ommmmo.", "...mm...", "...mm..."] },
+  relicLeechRing: { palette: { o: OUTLINE, g: "#2f4a22", l: "#7fa35a", r: "#d8261c" }, rows: ["..oooo..", ".olrrlo.", "ol....lo", "ol....lo", "ol....lo", "ol....lo", ".ollllo.", "..oooo.."] },
+  relicHungryBlade: { palette: { o: OUTLINE, s: "#e6ecf2", c: "#9aa3ad", g: "#f2c14e", r: "#8a1f1f" }, rows: ["......oo", ".....oso", "....osro", "...osrro", "..osro..", ".ggg....", "gog.....", "o......."] },
 };
 
 export default function Sprite({ name, size = 96, mutant = false, flip = false, outline = false }) {

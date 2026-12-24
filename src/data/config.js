@@ -15,6 +15,7 @@ export const RULES = {
   doorwayCount: 3,
   potionOfferCount: 3,
   chestOfferCount: 2, // Minor Relics offered by a Small Chest; take one
+  cellarOfferCount: 2, // Cursed Relics offered by the Dank Cellar; take one
   potionDuration: 2, // dungeon levels
   divingRods: 1, // Divining Rods a new run starts with, and gained per boss won
 };
@@ -223,6 +224,43 @@ export const STATUSES = {
     buff: true,
     mods: { attack: 3, crit: 20 },
     rounds: 3,
+  },
+  // Curses from Cursed Relics. `permanent` statuses are added at the start of every fight and never wear off.
+  cursedGauntlets: {
+    name: "Cursed Gauntlets",
+    desc: "The gauntlets' curse festers: Plagued every turn, and nothing blocks it.",
+    icon: "✣",
+    buff: false,
+    mods: { plagued: 2 },
+    rounds: 1,
+    permanent: true,
+  },
+  crimsonMail: {
+    name: "Crimson Mail",
+    desc: "Blood-red armour: attacks hit harder, but each blow you land heals you.",
+    icon: "♥",
+    buff: false,
+    mods: { susceptible: 2, lifesteal: 25 },
+    rounds: 1,
+    permanent: true,
+  },
+  cursedMirror: {
+    name: "Cursed Mirror",
+    desc: "The mirror's curse turns part of each attack back on the attacker, after Shield.",
+    icon: "◇",
+    buff: false,
+    mods: { reflect: 2 },
+    rounds: 1,
+    permanent: true,
+  },
+  leechRing: {
+    name: "Leech Ring",
+    desc: "The ring drinks from each blow you land, healing a share of the damage dealt.",
+    icon: "♥",
+    buff: false,
+    mods: { lifesteal: 15 },
+    rounds: 1,
+    permanent: true,
   },
   // Like Prepare, it lasts through the next turn, so the 2 rounds cover this round's end and the next turn.
   honed: {
@@ -632,6 +670,7 @@ export const EVENTS = {
   potion: { name: "Potion Shelf", desc: `Take 1 of ${RULES.potionOfferCount} potions.`, door: true },
   chest: { name: "Small Chest", desc: `Take 1 of ${RULES.chestOfferCount} Minor Relics.`, door: true },
   training: { name: "Training Room", desc: "Train one point in a stat your character can grow. Once per tier.", door: true },
+  cellar: { name: "Dank Cellar", desc: `Take 1 of ${RULES.cellarOfferCount} Cursed Relics. Once per tier.`, door: true },
   boss: {
     name: "Boss Fight",
     desc: "+3 EXP and your choice of Major Relic.",
@@ -641,61 +680,31 @@ export const EVENTS = {
 };
 
 export const POTIONS = {
-  stone: { name: "Stone Potion", text: "+2 Shield", mods: { shield: 2 } },
-  moss: { name: "Moss Potion", text: "+10% Regen", mods: { regen: 10 } },
-  ember: { name: "Ember Potion", text: "+3 Attack", mods: { attack: 3 } },
-  hawk: { name: "Hawk Potion", text: "+25% Crit Chance", mods: { crit: 25 } },
+  stone: { sprite: "potionStone", name: "Stone Potion", text: "+2 Shield", mods: { shield: 2 } },
+  moss: { sprite: "potionMoss", name: "Moss Potion", text: "+10% Regen", mods: { regen: 10 } },
+  ember: { sprite: "potionEmber", name: "Ember Potion", text: "+3 Attack", mods: { attack: 3 } },
+  hawk: { sprite: "potionHawk", name: "Hawk Potion", text: "+25% Crit Chance", mods: { crit: 25 } },
   // opening: a status the user starts each fight with. onAttack: a status the user's attacks put on their targets.
-  guardian: { name: "Guardian's Rest", text: "Start fights with Reflection 2 for 2 rounds", opening: { status: "reflection", mods: { reflect: 2 }, rounds: 2 } },
-  goop: { name: "Toxic Goop", text: "Your attacks apply Plagued 2", onAttack: { status: "plagued", mods: { plagued: 2 } } },
-  histamine: { name: "Histamine Spray", text: "Your attacks apply Itchy 3", onAttack: { status: "itchy", mods: { itchy: 3 } } },
+  guardian: { sprite: "potionGuardian", name: "Guardian's Rest", text: "Start fights with Reflection 2 for 2 rounds", opening: { status: "reflection", mods: { reflect: 2 }, rounds: 2 } },
+  goop: { sprite: "potionGoop", name: "Toxic Goop", text: "Your attacks apply Plagued 2", onAttack: { status: "plagued", mods: { plagued: 2 } } },
+  histamine: { sprite: "potionHistamine", name: "Histamine Spray", text: "Your attacks apply Itchy 3", onAttack: { status: "itchy", mods: { itchy: 3 } } },
   // immunity: enemy debuffs do not stick. restore: full heal and drop every active buff.
-  tonic: { name: "Alchemist's Tonic", text: "Immune to debuffs", immunity: true },
-  phoenix: { name: "Phoenix Tear", text: "Full heal, but removes all active buffs", restore: true },
-  insight: { name: "Instant Potion", text: "+1 EXP", exp: 1 },
+  tonic: { sprite: "potionTonic", name: "Alchemist's Tonic", text: "Immune to debuffs", immunity: true },
+  phoenix: { sprite: "potionPhoenix", name: "Phoenix Tear", text: "Full heal, but removes all active buffs", restore: true },
+  insight: { sprite: "potionInsight", name: "Instant Potion", text: "+1 EXP", exp: 1 },
 };
 
 // minTier: first tier the relic can be found in.
 // mods: passive stats. healAfterFight: after each won fight. onPickup: one-off effects.
 export const RELICS = {
-  brokenShield: {
-    name: "Broken Shield",
-    tier: "minor",
-    text: "+1 Shield",
-    mods: { shield: 1 },
-  },
-  rustyDagger: {
-    name: "Rusty Dagger",
-    tier: "minor",
-    text: "+1 Attack",
-    mods: { attack: 1 },
-  },
-  monocle: {
-    name: "Monocle",
-    tier: "minor",
-    text: "+15% Crit Chance",
-    mods: { crit: 15 },
-  },
-  bandaid: {
-    name: "Bandaid",
-    tier: "minor",
-    text: "Heal 1 after each fight",
-    healAfterFight: 1,
-  },
-  injectable: {
-    name: "Small Injectable",
-    tier: "minor",
-    text: "+3 Max and current Vitality",
-    mods: { maxVitality: 3 },
-  },
-  sewingKit: {
-    name: "Sewing Kit",
-    tier: "minor",
-    text: "Doubles your buff durations",
-    minTier: 2,
-    doublesBuffs: true,
-  },
+  brokenShield: { sprite: "relicBrokenShield", name: "Broken Shield", tier: "minor", text: "+1 Shield", mods: { shield: 1 } },
+  rustyDagger: { sprite: "relicRustyDagger", name: "Rusty Dagger", tier: "minor", text: "+1 Attack", mods: { attack: 1 } },
+  monocle: { sprite: "relicMonocle", name: "Monocle", tier: "minor", text: "+15% Crit Chance", mods: { crit: 15 } },
+  bandaid: { sprite: "relicBandaid", name: "Bandaid", tier: "minor", text: "Heal 1 after each fight", healAfterFight: 1 },
+  injectable: { sprite: "relicInjectable", name: "Small Injectable", tier: "minor", text: "+3 Max and current Vitality", mods: { maxVitality: 3 } },
+  sewingKit: { sprite: "relicSewingKit", name: "Sewing Kit", tier: "minor", text: "Doubles your buff durations", minTier: 2, doublesBuffs: true },
   cake: {
+    sprite: "relicCake",
     name: "Chocolate Cake",
     tier: "minor",
     text: "Heal 50% of Max Vitality, +2 Attack until the end of the next event",
@@ -711,46 +720,31 @@ export const RELICS = {
       },
     },
   },
-  silveredDagger: { name: "Silvered Dagger", tier: "minor", minTier: 2, text: "+2 Attack", mods: { attack: 2 } },
-  eyeglass: { name: "Eyeglass", tier: "minor", minTier: 2, text: "+25% Crit Chance", mods: { crit: 25 } },
-  ironBracer: { name: "Iron Bracer", tier: "minor", minTier: 2, text: "+2 Shield", mods: { shield: 2 } },
-  roids: {
-    name: "Steroid Injection",
-    tier: "minor",
-    text: "+4 Max Vitality & +1 Attack",
-    minTier: 2,
-    mods: { maxVitality: 4, attack: 1 },
-  },
+  silveredDagger: { sprite: "relicSilveredDagger", name: "Silvered Dagger", tier: "minor", minTier: 2, text: "+2 Attack", mods: { attack: 2 } },
+  eyeglass: { sprite: "relicEyeglass", name: "Eyeglass", tier: "minor", minTier: 2, text: "+20% Crit Chance", mods: { crit: 20 } },
+  ironBracer: { sprite: "relicIronBracer", name: "Iron Bracer", tier: "minor", minTier: 2, text: "+2 Shield", mods: { shield: 2 } },
+  roids: { sprite: "relicRoids", name: "Steroid Injection", tier: "minor", text: "+4 Max Vitality & +1 Attack", minTier: 2, mods: { maxVitality: 4, attack: 1 } },
   // Flavour: a small fairy living peacefully, which is set free when the bottle is smashed.
-  fairyBottle: {
-    name: "Fairy Bottle",
-    tier: "major",
-    text: "Prevents death from one fatal attack and fully heals you, then breaks",
-    preventsDeath: true,
-  },
-  gauntlet: {
-    name: "Spiked Gauntlet",
-    tier: "major",
-    text: "+1 Shield, +2 Attack",
-    mods: { shield: 1, attack: 2 },
-  },
-  kunai: {
-    name: "Kunai",
-    tier: "major",
-    text: "+15% Crit Chance, +2 Attack",
-    mods: { crit: 15, attack: 2 },
-  },
-  acupuncture: {
-    name: "Acupuncture Kit",
-    tier: "major",
-    text: "+3 Max Vitality, heal 2 after each fight",
-    mods: { maxVitality: 3 },
-    healAfterFight: 2,
-  },
-  tome: {
-    name: "Secret Tome",
-    tier: "major",
-    text: "+3 EXP on pickup",
-    onPickup: { exp: 3 },
+  fairyBottle: { sprite: "relicFairyBottle", name: "Fairy Bottle", tier: "major", text: "Prevents death from one fatal attack and fully heals you, then breaks", preventsDeath: true },
+  gauntlet: { sprite: "relicGauntlet", name: "Spiked Gauntlet", tier: "major", text: "+1 Shield, +2 Attack", mods: { shield: 1, attack: 2 } },
+  kunai: { sprite: "relicKunai", name: "Kunai", tier: "major", text: "+15% Crit Chance, +2 Attack", mods: { crit: 15, attack: 2 } },
+  acupuncture: { sprite: "relicAcupuncture", name: "Acupuncture Kit", tier: "major", text: "+3 Max Vitality, heal 2 after each fight", mods: { maxVitality: 3 }, healAfterFight: 2 },
+  tome: { sprite: "relicTome", name: "Secret Tome", tier: "major", text: "+3 EXP on pickup", onPickup: { exp: 3 } },
+  // Cursed Relics come from the Dank Cellar. excludeClasses: never offered to that class.
+  // fightStatus: a permanent status the character starts every fight with. onHit: a status put on the target of
+  // every landed attack, and on the attacker too when self is set.
+  monkeyPaw: { sprite: "relicMonkeyPaw", name: "Monkey Paw", tier: "cursed", text: "+2 Attack, +5% Crit Chance, -1 Shield", mods: { attack: 2, crit: 5, shield: -1 }, excludeClasses: ["oldcoot"] },
+  mankeyGauntlets: { sprite: "relicMankeyGauntlets", name: "Mankey Gauntlets", tier: "cursed", text: "+2 Shield, +1 Attack, permanent Plagued 2", mods: { shield: 2, attack: 1 }, fightStatus: "cursedGauntlets", excludeClasses: ["rascal"] },
+  crimsonMail: { sprite: "relicCrimsonMail", name: "Crimson Mail", tier: "cursed", text: "Susceptible 2, Lifesteal 25%", fightStatus: "crimsonMail" },
+  thornyDagger: { sprite: "relicThornyDagger", name: "Thorny Dagger", tier: "cursed", text: "Each attack inflicts Itchy 2 for 2 rounds on the target and on you", onHit: { status: "itchy", mods: { itchy: 2 }, rounds: 2, self: true } },
+  cursedMirror: { sprite: "relicCursedMirror", name: "Cursed Mirror", tier: "cursed", text: "Permanent Reflection 2, -4 Max Vitality", mods: { maxVitality: -4 }, fightStatus: "cursedMirror" },
+  leechRing: { sprite: "relicLeechRing", name: "Leech Ring", tier: "cursed", text: "Lifesteal 15%, -2 Attack", mods: { attack: -2 }, fightStatus: "leechRing" },
+  hungryBlade: {
+    sprite: "relicHungryBlade",
+    name: "Hungry Blade",
+    tier: "cursed",
+    text: "+4 Attack, but each attack that lands costs you 1 Vitality",
+    mods: { attack: 4 },
+    selfDamage: 1, // Vitality the player loses for each landed attack
   },
 };

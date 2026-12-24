@@ -10,7 +10,7 @@ const SAVE_KEY = "verdant-depths-save-v1";
 function loadSave() {
   try {
     const run = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return run && { tier: 1, divingRods: RULES.divingRods, trained: {}, trainingTier: null, levelUp: null, ...run }; // saves from before Tier 2 have no tier; before Divining Rods, none; before the Training Room, none; before the Level Up screen, no pending level
+    return run && { tier: 1, divingRods: RULES.divingRods, trained: {}, trainingTier: null, cellarTier: null, levelUp: null, ...run }; // saves from before Tier 2 have no tier; before Divining Rods, none; before the Training Room, none; before the Dank Cellar, none; before the Level Up screen, no pending level
   } catch {
     return null;
   }

@@ -40,6 +40,7 @@ const EFFECTS = {
   reflect: (v) => `reflects up to ${v} damage`,
   plagued: (v) => `${v} damage each turn`,
   itchy: (v) => `${v} damage each turn, reduced by half of Shield`,
+  lifesteal: (v) => `heals ${v}% of damage dealt`,
 };
 
 export const describeMods = (mods) =>
@@ -69,7 +70,6 @@ export function withVitalitySync(run, change) {
 export function gainExp(run, amount) {
   const messages = [`+${amount} EXP`];
   const levelBefore = run.charLevel;
-  const statsBefore = playerStats(run);
   run.exp += amount;
   while (run.exp >= RULES.expPerLevel) {
     run.exp -= RULES.expPerLevel;
@@ -79,9 +79,16 @@ export function gainExp(run, amount) {
     const healed = healPlayer(run, Math.ceil(playerStats(run).maxVitality * RULES.levelUpHeal));
     messages.push(`Level up! You are now level ${run.charLevel}.${healed ? ` You heal ${healed} Vitality.` : ""}`);
   }
-  // The Level Up screen shows the stats from before the first level gained in this event, to the latest.
-  if (run.charLevel > levelBefore) run.levelUp = { level: run.charLevel, from: run.levelUp?.from ?? statsBefore, to: playerStats(run) };
+  // The Level Up screen starts from the level before the first level gained in this event. Its stats are worked out
+  // when shown (see levelUpStats), so relics and training collected before that screen are counted.
+  if (run.charLevel > levelBefore) run.levelUp = { level: run.charLevel, fromLevel: run.levelUp?.fromLevel ?? levelBefore };
   return messages;
+}
+
+// The Level Up screen's before and after stats: the same run with and without the level gain.
+export function levelUpStats(run) {
+  const { levelUp } = run;
+  return { from: playerStats({ ...run, charLevel: levelUp.fromLevel ?? levelUp.level - 1 }), to: playerStats(run) };
 }
 
 export function healPlayer(run, amount) {

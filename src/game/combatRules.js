@@ -37,6 +37,12 @@ export function turnDamage(statuses, shield) {
   ].filter((hit) => hit.damage > 0);
 }
 
+// Regeneration at round end: a share of Max Vitality, rounded down, but at least 1 when Regen is above zero.
+export function regenHeal(maxVitality, regen) {
+  if (regen <= 0) return 0;
+  return Math.max(1, Math.floor((maxVitality * regen) / 100));
+}
+
 // What the statuses already in place will do to Vitality this round, for the health bar preview.
 // Damage lands first (end of the sufferer's turn), regeneration at round end. Enemy attacks are not predicted.
 export function forecastVitality({ hp, maxVitality, statuses, shield, regen = 0 }) {
@@ -47,7 +53,7 @@ export function forecastVitality({ hp, maxVitality, statuses, shield, regen = 0 
     hits.reduce((sum, hit) => sum + hit.damage, 0),
   );
   const left = hp - damage;
-  const heal = left > 0 ? Math.max(0, Math.min(Math.ceil((maxVitality * regen) / 100), maxVitality - left)) : 0;
+  const heal = left > 0 ? Math.max(0, Math.min(regenHeal(maxVitality, regen), maxVitality - left)) : 0;
   return { damage, heal };
 }
 

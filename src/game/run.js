@@ -24,6 +24,7 @@ export function createRun(name, classId, rng = Math.random) {
     divingRods: RULES.divingRods,
     trained: {}, // stat points trained in the Training Room, keyed by stat
     trainingTier: null, // tier in which the Training Room was last offered
+    cellarTier: null, // tier in which the Dank Cellar was last offered
     hp: CLASSES[classId].base.maxVitality,
     relics: [],
     acquired: [],
@@ -40,6 +41,9 @@ export function createRun(name, classId, rng = Math.random) {
 
 // Statuses the player's active buffs grant at the start of a fight.
 const openingStatuses = (run) => run.buffs.flatMap(({ opening }) => (opening ? [{ id: opening.status, mods: opening.mods, rounds: opening.rounds * durationFactor(run) }] : []));
+
+// Permanent statuses from Cursed Relics: they are there at the start of every fight and never wear off.
+const relicStatuses = (run) => run.relics.flatMap((id) => (RELICS[id].fightStatus ? [{ id: RELICS[id].fightStatus, rounds: 1, permanent: true }] : []));
 
 export function createEnemy(type, uid, suffix = "") {
   const def = ENEMIES[type];
@@ -58,7 +62,7 @@ function startFight(run, type, rng) {
     type,
     round: 1,
     enemies,
-    statuses: openingStatuses(run),
+    statuses: [...openingStatuses(run), ...relicStatuses(run)],
     classState: {},
     over: null,
     rewards: [],
@@ -87,7 +91,7 @@ export function grantRelic(run, id) {
   return messages;
 }
 
-const relicPool = (run, tier) => Object.keys(RELICS).filter((id) => RELICS[id].tier === tier && (RELICS[id].minTier ?? 1) <= run.tier && !run.acquired.includes(id));
+const relicPool = (run, tier) => Object.keys(RELICS).filter((id) => RELICS[id].tier === tier && (RELICS[id].minTier ?? 1) <= run.tier && !run.acquired.includes(id) && !(RELICS[id].excludeClasses ?? []).includes(run.classId));
 
 export function randomRelic(run, tier, rng) {
   const pool = relicPool(run, tier);
@@ -130,12 +134,14 @@ export function winFight(run, rng) {
 // The Training Room is offered at most once per tier.
 function rollDoors(run, rng) {
   const trainingUsed = run.trainingTier === run.tier;
+  const cellarUsed = run.cellarTier === run.tier;
   const doors = sample(
-    Object.keys(EVENTS).filter((k) => EVENTS[k].door && !(k === "training" && trainingUsed)),
+    Object.keys(EVENTS).filter((k) => EVENTS[k].door && !(k === "training" && trainingUsed) && !(k === "cellar" && cellarUsed)),
     RULES.doorwayCount,
     rng,
   );
   if (doors.includes("training")) run.trainingTier = run.tier;
+  if (doors.includes("cellar")) run.cellarTier = run.tier;
   return doors;
 }
 
@@ -146,7 +152,8 @@ export function chooseRelic(prev, id) {
   const run = structuredClone(prev);
   run.relicChoices = [];
   run.combat.rewards.push(...grantRelic(run, id));
-  run.screen = screenAfterBoss(run);
+  // A relic can grant EXP (the Secret Tome), so a level may be pending: show it before moving on.
+  run.screen = run.levelUp ? "levelup" : screenAfterBoss(run);
   return run;
 }
 
@@ -261,6 +268,13 @@ export function enterDoor(prev, type, rng = Math.random) {
     room.done = false;
     room.offers = availableStats(run.classId);
     return run;
+  } else if (type === "cellar") {
+    room.offers = sample(relicPool(run, "cursed"), RULES.cellarOfferCount, rng);
+    if (room.offers.length) {
+      room.done = false;
+      return run;
+    }
+    room.messages.push("The cellar is bare.");
   }
   completeEvent(run);
   return run;
@@ -268,8 +282,9 @@ export function enterDoor(prev, type, rng = Math.random) {
 
 const canTake = (run, type, id) => run.room?.type === type && run.room.done === false && run.room.offers.includes(id);
 
+// A Small Chest or the Dank Cellar: take one of the relics on offer.
 export function takeRelic(prev, id) {
-  if (!canTake(prev, "chest", id)) return prev;
+  if (!canTake(prev, "chest", id) && !canTake(prev, "cellar", id)) return prev;
   const run = structuredClone(prev);
   run.room.done = true;
   run.room.messages.push(...grantRelic(run, id));

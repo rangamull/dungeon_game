@@ -3,7 +3,7 @@
 // Class-specific behaviour lives in ./characterClass.
 import { ENEMIES, ENEMY_ACTIONS, RELICS, RULES, STATUSES } from "../data/config.js";
 import { CLASS_LOGIC } from "./characterClass/index.js";
-import { applyStatus, damageThrough, hasStatus, isFlinched, isImmune, reflectHit, rollAttack, turnDamage } from "./combatRules.js";
+import { applyStatus, damageThrough, hasStatus, isFlinched, isImmune, reflectHit, regenHeal, rollAttack, turnDamage } from "./combatRules.js";
 import { planEnemyTurns } from "./enemyAI.js";
 import { createEnemy, winFight } from "./run.js";
 import { describeMods, enemyStats, healPlayer, playerStats, statusMods, statusTotal } from "./stats.js";
@@ -97,7 +97,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     get stats() {
       return playerStats(run);
     },
-    addStatus: (id, extraMods) => applyStatus(run, c.statuses, id, true, extraMods),
+    addStatus: (id, extraMods, rounds) => applyStatus(run, c.statuses, id, true, extraMods, rounds),
     // Puts Plague or Itch on an enemy. A weaker dose refreshes a stronger one without lowering it.
     // rounds: how long it lasts, if not the status's usual length.
     afflict(enemy, id, strength, rounds) {
@@ -111,17 +111,39 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
       const { isCrit, isDouble, damage } = fixed ? { isCrit: false, isDouble: false, damage: attack } : rollAttack(attack, this.stats.crit, rng);
       const shield = fixed ? 0 : enemyStats(enemy).shield;
       const { taken, reflected } = reflectHit(damageThrough(damage, enemy.statuses, shield), enemy.statuses);
-      if (!hurtEnemy(enemy, taken, fx, hasEffect || run.buffs.some((b) => b.onAttack))) return false;
+      const onHits = run.relics.map((id) => RELICS[id].onHit).filter(Boolean);
+      if (!hurtEnemy(enemy, taken, fx, hasEffect || run.buffs.some((b) => b.onAttack) || onHits.length > 0)) return false;
       fx.hits[enemy.uid] = { text: `-${taken}`, crit: isCrit };
       log(`${run.name} uses ${actionName} on ${enemy.name}: ${critLabel(isCrit, isDouble)}${taken} damage.`, isCrit ? "crit" : "player");
       if (reflected) reflections.push({ name: enemy.name, damage: reflected });
+      // Lifesteal: heal a share of the damage this blow dealt, rounded down.
+      const lifesteal = statusTotal(c.statuses, "lifesteal");
+      const drained = lifesteal && taken > 0 ? healPlayer(run, Math.floor((taken * lifesteal) / 100)) : 0;
+      if (drained) {
+        fx.hits.player = { text: `+${drained}`, heal: true };
+        log(`${run.name} drinks in the blow and heals ${drained}.`, "good");
+      }
+      // Relics such as Hungry Blade cost the player Vitality for each landed attack.
+      const bladeId = run.relics.find((id) => RELICS[id].selfDamage);
+      if (bladeId) {
+        const bleed = RELICS[bladeId].selfDamage;
+        run.hp = Math.max(0, run.hp - bleed);
+        fx.hits.player = { text: `-${bleed}` };
+        log(`${RELICS[bladeId].name} costs ${run.name} ${bleed} Vitality.`, "bad");
+        if (run.hp <= 0) selfHarm = RELICS[bladeId].name;
+      }
       for (const { onAttack } of run.buffs) {
         if (onAttack) this.afflict(enemy, onAttack.status, onAttack.mods[onAttack.status]);
+      }
+      for (const hit of onHits) {
+        this.afflict(enemy, hit.status, hit.mods[hit.status], hit.rounds);
+        if (hit.self) this.addStatus(hit.status, hit.mods, hit.rounds);
       }
       return true;
     },
   };
   const reflections = [];
+  let selfHarm = null; // a Cursed Relic that cost the player Vitality during their own turn
   if (flinched) c.statuses = loseTurn(c.statuses, run.name);
   else {
     const targets = action.target === "enemy" ? c.enemies.filter((e) => e.uid === targetUid) : action.target === "all" ? c.enemies : [];
@@ -137,7 +159,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
     if (run.hp <= 0) return defeat(name, fx);
   }
   const ailment = suffer(run, c.statuses, turn.stats.shield, run.name, "player", fx);
-  if (run.hp <= 0) return defeat(ailment, fx);
+  if (run.hp <= 0) return defeat(ailment ?? selfHarm, fx);
   snap(fx);
 
   // Enemy turns
@@ -227,13 +249,13 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   c.classState = {};
   const endFx = { hits: {} };
   const stats = playerStats(run);
-  const healed = healPlayer(run, Math.ceil((stats.maxVitality * stats.regen) / 100));
+  const healed = healPlayer(run, regenHeal(stats.maxVitality, stats.regen));
   if (healed) {
     log(`${run.name} regenerates ${healed} Vitality.`, "good");
     endFx.hits.player = { text: `+${healed}`, heal: true };
   }
   for (const e of c.enemies) {
-    const regen = Math.min(Math.ceil((e.maxVitality * enemyStats(e).regen) / 100), e.maxVitality - e.hp);
+    const regen = Math.min(regenHeal(e.maxVitality, enemyStats(e).regen), e.maxVitality - e.hp);
     if (!regen) continue;
     e.hp += regen;
     log(`${e.name} regenerates ${regen} Vitality.`, "buff");
@@ -241,6 +263,7 @@ export function resolveRound(prev, actionId, targetUid, rng = Math.random) {
   }
   const tick = (list, owner) => {
     for (const s of list) {
+      if (s.permanent) continue; // a curse from a Cursed Relic never wears off
       s.rounds -= 1;
       if (s.rounds <= 0) log(`${STATUSES[s.id].name} wore off ${owner}.`);
     }

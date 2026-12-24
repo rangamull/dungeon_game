@@ -11,6 +11,7 @@ const MAX_ROUNDS = 40;
 const STALL_ROUNDS = 100; // a fight this long is counted as a loss, so a simulation cannot hang
 const RELIC_PREFERENCE = ["kunai", "gauntlet", "tome", "acupuncture", "fairyBottle"];
 const POTION_PREFERENCE = ["insight", "ember", "goop", "histamine", "stone", "guardian", "tonic", "hawk", "moss", "phoenix"];
+const CURSED_PREFERENCE = ["monkeyPaw", "crimsonMail", "leechRing", "cursedMirror", "mankeyGauntlets", "thornyDagger", "hungryBlade"];
 const MINOR_PREFERENCE = ["roids", "silveredDagger", "ironBracer", "eyeglass", "cake", "rustyDagger", "monocle", "brokenShield", "injectable", "bandaid", "sewingKit"];
 
 // Small seeded generator, so a simulation can be repeated exactly.
@@ -104,15 +105,16 @@ export function chooseAction(run, rollouts, rng) {
 export function chooseDoor(run) {
   const health = run.hp / playerStats(run).maxVitality;
   const beforeBoss = run.level === 6;
-  let order = ["mutant", "chest", "potion", "standard", "tearoom"];
-  if (health < 0.55 || (beforeBoss && health < 0.9)) order = ["tearoom", "chest", "potion", "standard", "mutant"];
-  else if (health < 0.8) order = ["chest", "potion", "standard", "mutant", "tearoom"];
+  let order = ["mutant", "chest", "cellar", "potion", "standard", "tearoom"];
+  if (health < 0.55 || (beforeBoss && health < 0.9)) order = ["tearoom", "chest", "cellar", "potion", "standard", "mutant"];
+  else if (health < 0.8) order = ["chest", "cellar", "potion", "standard", "mutant", "tearoom"];
   return order.find((door) => run.doors.includes(door));
 }
 
 function visitRoom(run) {
   const offered = (list) => list.find((id) => run.room.offers.includes(id)) ?? run.room.offers[0]; // anything not ranked
   if (run.room.type === "chest") return takeRelic(run, offered(MINOR_PREFERENCE));
+  if (run.room.type === "cellar") return takeRelic(run, offered(CURSED_PREFERENCE));
   if (run.room.type === "training") return trainStat(run, offered(["maxVitality", "attack", "crit", "shield", "regen"]));
   const hurt = run.hp / playerStats(run).maxVitality < 0.5;
   return drinkPotion(run, offered(hurt ? ["phoenix", ...POTION_PREFERENCE] : POTION_PREFERENCE));
