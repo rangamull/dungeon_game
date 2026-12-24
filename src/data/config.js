@@ -97,7 +97,7 @@ export const STATUSES = {
     desc: "Tangled in seeds: weaker attacks and weaker defence.",
     icon: "☠",
     buff: false,
-    mods: { attack: -2, shield: -1 },
+    mods: { attack: -2, susceptible: 1 },
     rounds: 3,
   },
   zapped: {
@@ -105,7 +105,7 @@ export const STATUSES = {
     desc: "Electrified: every incoming attack hits harder. Shield still blocks.",
     icon: "⚡",
     buff: false,
-    mods: { susceptible: 5 },
+    mods: { susceptible: 4 },
     rounds: 3,
   },
   clamped: {

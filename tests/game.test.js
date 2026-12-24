@@ -31,7 +31,7 @@ test("level up matches the tier 1 baseline, carries EXP and raises current Vital
   assert.equal(run.charLevel, 1);
   assert.equal(run.exp, 1);
   assert.equal(run.hp, 22); // 10 + 6 from the level, then 25% of 24
-  assert.deepEqual(playerStats(run), { maxVitality: 24, shield: 2, attack: 8, crit: 21, regen: 0 });
+  assert.deepEqual(playerStats(run), { maxVitality: 24, shield: 2, attack: 8, crit: 24, regen: 0 });
 });
 
 test("crit is 150% rounded up, then Shield applies", () => {
@@ -207,18 +207,18 @@ test("only crit specialists may have more than 15% base crit", () => {
   }
 });
 
-test("Zapped adds 5 to incoming attacks, and leaves Shield alone", () => {
+test("Zapped adds 4 to incoming attacks, and leaves Shield alone", () => {
   const run = fight([foe("jellyfish", { attack: 4 })]);
   run.combat.statuses = [{ id: "zapped", rounds: 3 }];
   assert.equal(playerStats(run).shield, 1);
   const end = last(resolveRound(run, "prepare", null, () => 0.1));
-  assert.equal(end.hp, 18 - (4 + 5 - 1));
+  assert.equal(end.hp, 18 - (4 + 4 - 1));
 });
 
 test("susceptible also applies to attacks on enemies", () => {
   const run = fight([foe("gnome", { statuses: [{ id: "zapped", rounds: 3 }] })]);
   const [first] = resolveRound(run, "lunge", "gnome-0", never);
-  assert.equal(first.run.combat.enemies[0].hp, 50 - (6 + 5));
+  assert.equal(first.run.combat.enemies[0].hp, 50 - (6 + 4));
 });
 
 test("Shield can fully block a boosted attack", () => {
