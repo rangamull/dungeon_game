@@ -1,4 +1,4 @@
-# Verdant Depths
+# Dungeon Depth Delver
 
 Turn-based dungeon-crawler roguelike demo in React. No backend; the run is saved in the browser's `localStorage`.
 

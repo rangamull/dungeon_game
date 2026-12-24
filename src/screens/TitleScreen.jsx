@@ -15,7 +15,7 @@ export default function TitleScreen({ savedRun, onStart, onContinue, onDevStart 
 
   return (
     <main className="screen title">
-      <h1>Verdant Depths</h1>
+      <h1>Dungeon Depth Delver</h1>
       <p className="muted">Adventure Start · Hero select</p>
       <form
         className="panel"
