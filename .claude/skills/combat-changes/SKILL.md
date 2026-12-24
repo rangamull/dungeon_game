@@ -22,7 +22,7 @@ The blow that wins a fight skips reflected damage, status damage and regen.
 - `fixedDamage` moves ignore Shield and cannot crit.
 - Reflection takes up to its value from what gets past Shield or Parry and sends it back.
 - Plague ignores all defence. Itch is reduced by half of Shield, rounded down.
-- Bloody Sash guards against attacks only, not status damage.
+- Fairy Bottle guards against attacks only, not status damage. It prevents the fatal blow and fully heals.
 - All damage to an enemy must go through `hurtEnemy`, so that its Barrier applies.
 
 ## Statuses

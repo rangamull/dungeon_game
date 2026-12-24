@@ -37,6 +37,7 @@ Load the matching skill before starting. Each holds the detail this file leaves 
 - After a change run `npm test`, then `npm run lint` and `npm run build`. Lint rewrites files; two `noDescendingSpecificity` CSS warnings are known.
 - Tests assert some numbers from `config.js`, so a tuning change can fail them. Update the expectation only if the new number is intended.
 - A dev server may already be running on port 5173. Do not stop it.
+- Do not worry about breaking existing saved games when making changes. Advise the owner when a change will break one, but make the change anyway.
 - Docs: `README.md` is setup only. Rules and design decisions go in the matching skill under `.claude/skills/`. Do not copy numbers from `config.js` into docs, where they go stale.
 
 ## Run rules

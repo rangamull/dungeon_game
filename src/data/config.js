@@ -648,10 +648,11 @@ export const RELICS = {
     minTier: 2,
     mods: { maxVitality: 4, attack: 1 },
   },
-  bloodySash: {
-    name: "Bloody Sash",
+  // Flavour: a small fairy living peacefully, which is set free when the bottle is smashed.
+  fairyBottle: {
+    name: "Fairy Bottle",
     tier: "major",
-    text: "Prevents one fatal attack, then breaks",
+    text: "Prevents death from one fatal attack and fully heals you, then breaks",
     preventsDeath: true,
   },
   gauntlet: {

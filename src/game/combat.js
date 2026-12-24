@@ -286,14 +286,18 @@ function enemyAttack(turn, cls, enemy, move, fx, rng, hurtEnemy) {
   }
   const { taken, reflected } = reflectHit(damageThrough(damage, c.statuses, defence ? defence.reduction : shield), c.statuses);
 
-  const sash = run.relics.find((id) => RELICS[id].preventsDeath);
-  const saved = sash && taken >= run.hp;
-  if (!saved) run.hp = Math.max(0, run.hp - taken);
-  fx.hits.player = { text: `-${saved ? 0 : taken}`, crit: isCrit };
-  log(`${enemy.name} uses ${move.name}: ${critLabel(isCrit, isDouble)}${taken} damage${defence?.note ?? ""}.`, isCrit ? "crit" : "enemy");
+  const bottle = run.relics.find((id) => RELICS[id].preventsDeath);
+  const saved = bottle && taken >= run.hp;
   if (saved) {
-    run.relics = run.relics.filter((id) => id !== sash);
-    log(`${RELICS[sash].name} absorbs the fatal blow and crumbles!`, "good");
+    // The fairy heals the player fully instead of the blow landing.
+    const healed = healPlayer(run, Infinity);
+    fx.hits.player = { text: `+${healed}`, heal: true };
+    run.relics = run.relics.filter((id) => id !== bottle);
+    log(`${enemy.name} uses ${move.name}, but the ${RELICS[bottle].name} shatters: the fairy heals ${run.name} fully!`, "good");
+  } else {
+    run.hp = Math.max(0, run.hp - taken);
+    fx.hits.player = { text: `-${taken}`, crit: isCrit };
+    log(`${enemy.name} uses ${move.name}: ${critLabel(isCrit, isDouble)}${taken} damage${defence?.note ?? ""}.`, isCrit ? "crit" : "enemy");
   }
 
   for (const { id, mods } of run.hp > 0 ? debuffs : []) {

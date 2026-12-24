@@ -9,7 +9,7 @@ import { playerStats } from "../src/game/stats.js";
 
 const MAX_ROUNDS = 40;
 const STALL_ROUNDS = 100; // a fight this long is counted as a loss, so a simulation cannot hang
-const RELIC_PREFERENCE = ["kunai", "gauntlet", "tome", "acupuncture", "bloodySash"];
+const RELIC_PREFERENCE = ["kunai", "gauntlet", "tome", "acupuncture", "fairyBottle"];
 const POTION_PREFERENCE = ["insight", "ember", "goop", "histamine", "stone", "guardian", "tonic", "hawk", "moss", "phoenix"];
 const MINOR_PREFERENCE = ["roids", "silveredDagger", "ironBracer", "eyeglass", "cake", "rustyDagger", "monocle", "brokenShield", "injectable", "bandaid", "sewingKit"];
 

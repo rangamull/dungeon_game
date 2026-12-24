@@ -106,10 +106,10 @@ test("death records the killer", () => {
   assert.equal(end.killedBy, "gnome");
 });
 
-test("Bloody Sash prevents one fatal blow and breaks", () => {
-  const run = fight([foe("gnome", { attack: 99 })], { hp: 5, relics: ["bloodySash"], acquired: ["bloodySash"] });
+test("Fairy Bottle prevents one fatal blow, fully heals and breaks", () => {
+  const run = fight([foe("gnome", { attack: 99 })], { hp: 5, relics: ["fairyBottle"], acquired: ["fairyBottle"] });
   const end = last(resolveRound(run, "prepare", null, () => 0.5));
-  assert.equal(end.hp, 5);
+  assert.equal(end.hp, playerStats(run).maxVitality);
   assert.deepEqual(end.relics, []);
 });
 
@@ -161,7 +161,7 @@ test("a full run reaches the boss and Demo Complete", () => {
   }
   assert.equal(run.screen, "victory");
   assert.equal(run.levelsCleared, 21);
-  assert.equal(run.acquired.filter((id) => ["bloodySash", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 3);
+  assert.equal(run.acquired.filter((id) => ["fairyBottle", "gauntlet", "kunai", "acupuncture", "tome"].includes(id)).length, 3);
 });
 
 test("a new tier fully heals, drops temporary buffs and keeps relics", () => {
