@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { beginBossFight, chooseRelic, createRun, createTierRun, descend, drinkPotion, enterDoor, proceed, takeRelic } from "./game/run.js";
+import { RULES } from "./data/config.js";
+import { beginBossFight, chooseRelic, createRun, createTierRun, descend, drinkPotion, enterDoor, proceed, rerollDoors, takeRelic } from "./game/run.js";
 import CombatScreen from "./screens/CombatScreen.jsx";
 import { BossIntroScreen, DoorScreen, EndScreen, RewardScreen, RoomScreen, TierScreen } from "./screens/OtherScreens.jsx";
 import TitleScreen from "./screens/TitleScreen.jsx";
@@ -9,7 +10,7 @@ const SAVE_KEY = "verdant-depths-save-v1";
 function loadSave() {
   try {
     const run = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return run && { tier: 1, ...run }; // saves from before Tier 2 have no tier
+    return run && { tier: 1, divingRods: RULES.divingRods, ...run }; // saves from before Tier 2 have no tier; before Divining Rods, none
   } catch {
     return null;
   }
@@ -60,7 +61,7 @@ export default function App() {
   if (saved.screen === "combat") {
     return <CombatScreen key={`${saved.tier}-${saved.level}`} run={saved} onCommit={go} onProceed={() => go(proceed(saved))} />;
   }
-  if (saved.screen === "doorways") return <DoorScreen run={saved} onEnter={(type) => go(enterDoor(saved, type))} />;
+  if (saved.screen === "doorways") return <DoorScreen run={saved} onEnter={(type) => go(enterDoor(saved, type))} onReroll={() => go(rerollDoors(saved))} />;
   if (saved.screen === "room") {
     return <RoomScreen run={saved} onDrink={(id) => go(drinkPotion(saved, id))} onTake={(id) => go(takeRelic(saved, id))} onProceed={() => go(proceed(saved))} />;
   }

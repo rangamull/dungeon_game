@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { POTIONS, RELICS, STATUSES } from "../data/config.js";
 import { describeMods, playerStats, statusMods } from "../game/stats.js";
+import Sprite from "./Sprite.jsx";
 
 // Stable keys for message lists, where the same line can appear more than once.
 export function withKeys(items, text = (item) => item) {
@@ -110,6 +111,16 @@ export function StatList({ run }) {
         <dt>EXP</dt>
         <dd>{run.exp}/3</dd>
       </div>
+      {run.divingRods > 0 && (
+        <div>
+          <dt>Divining Rod</dt>
+          <dd className="sticks">
+            {withKeys(Array(run.divingRods).fill("stick")).map(({ key }) => (
+              <Sprite key={key} name="stick" size={16} />
+            ))}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

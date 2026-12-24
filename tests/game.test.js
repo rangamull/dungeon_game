@@ -4,7 +4,7 @@ import { CLASSES, ENEMIES, ENEMY_ACTIONS, RULES, STATUSES } from "../src/data/co
 import { resolveRound } from "../src/game/combat.js";
 import { forecastVitality, rollAttack } from "../src/game/combatRules.js";
 import { planEnemyTurns, validActions } from "../src/game/enemyAI.js";
-import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, takeRelic } from "../src/game/run.js";
+import { addBuff, beginBossFight, chooseRelic, completeEvent, createEnemy, createRun, createTierRun, descend, drinkPotion, enterDoor, grantRelic, proceed, rerollDoors, takeRelic } from "../src/game/run.js";
 import { gainExp, playerStats } from "../src/game/stats.js";
 
 const never = () => 0.999; // no crits; picks the last option
@@ -96,6 +96,28 @@ test("winning grants EXP and Continue opens three unique doors", () => {
     const next = proceed(end);
     assert.equal(new Set(next.doors).size, 3);
   }
+});
+
+test("a new run starts with the configured Divining Rods, and a boss win adds one", () => {
+  const run = createRun("T", "spearman", () => 0);
+  assert.equal(run.divingRods, RULES.divingRods);
+  const boss = fight([foe("rabbit", { hp: 1 })]);
+  boss.combat.type = "boss";
+  const end = last(resolveRound(boss, "lunge", "rabbit-0", never));
+  assert.equal(end.divingRods, RULES.divingRods + RULES.divingRods);
+});
+
+test("a Divining Rod re-rolls the doorways once; with none left nothing changes", () => {
+  const run = createRun("T", "spearman", () => 0);
+  Object.assign(run, { screen: "doorways", doors: ["chest", "potion", "tearoom"], divingRods: 1 });
+  const next = rerollDoors(run, () => 0.5);
+  assert.equal(next.divingRods, 0);
+  assert.equal(new Set(next.doors).size, 3);
+  assert.equal(run.divingRods, 1, "the previous run is not mutated");
+  assert.equal(
+    rerollDoors(next, () => 0.5),
+    next,
+  );
 });
 
 test("death records the killer", () => {

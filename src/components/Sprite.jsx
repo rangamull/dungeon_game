@@ -347,6 +347,7 @@ const SPRITES = {
   potion: { palette: { o: OUTLINE, c: "#d7f0ff", l: "#e0567a", b: "#8a5a2b" }, rows: ["...bb...", "...oo...", "...cc...", "..occo..", ".occcco.", ".ollllo.", ".ollllo.", "..oooo.."] },
   chest: { palette: { o: OUTLINE, w: "#a8692d", g: "#f2c14e" }, rows: ["........", ".oooooo.", "owwwwwwo", "oggggggo", "owwggwwo", "owwwwwwo", "oggggggo", "oooooooo"] },
   boss: { palette: { o: OUTLINE, g: "#f2c14e", r: "#d0402f" }, rows: ["........", "o..oo..o", "og.gg.go", "oggggggo", "ogrggrgo", "oggggggo", "oooooooo", "........"] },
+  stick: { palette: { o: OUTLINE, w: "#a8692d", h: "#d9a066" }, rows: ["ow....wo", ".ow..wo.", "..owwo..", "...ww...", "...hw...", "...hw...", "...ww...", "...oo..."] },
 };
 
 export default function Sprite({ name, size = 96, mutant = false, flip = false, outline = false }) {

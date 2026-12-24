@@ -12,7 +12,7 @@ function Status({ run }) {
   );
 }
 
-export function DoorScreen({ run, onEnter }) {
+export function DoorScreen({ run, onEnter, onReroll }) {
   return (
     <main className="screen">
       <h2>
@@ -27,6 +27,12 @@ export function DoorScreen({ run, onEnter }) {
           </button>
         ))}
       </div>
+      {run.divingRods > 0 && (
+        <button type="button" className="reroll" onClick={onReroll} data-reroll>
+          <Sprite name="stick" size={24} />
+          Find a new Path
+        </button>
+      )}
       <Status run={run} />
     </main>
   );

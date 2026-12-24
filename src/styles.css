@@ -118,6 +118,13 @@ button.primary:disabled {
   background: #b88a55;
   border-width: 6px;
 }
+.reroll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px auto 0;
+  font-weight: bold;
+}
 .bar {
   width: 100%;
   display: flex;
@@ -506,6 +513,10 @@ body[data-tier="3"] {
 .stats dd {
   margin: 0;
   font-weight: bold;
+}
+.stats .sticks {
+  display: flex;
+  gap: 2px;
 }
 .relics {
   margin: 8px 0 0;

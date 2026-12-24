@@ -15,6 +15,7 @@ export const RULES = {
   potionOfferCount: 3,
   chestOfferCount: 2, // Minor Relics offered by a Small Chest; take one
   potionDuration: 2, // dungeon levels
+  divingRods: 1, // Divining Rods a new run starts with, and gained per boss won
 };
 
 // Value of one level-up point.

@@ -21,6 +21,7 @@ export function createRun(name, classId, rng = Math.random) {
     levelsCleared: 0,
     charLevel: 0,
     exp: 0,
+    divingRods: RULES.divingRods,
     hp: CLASSES[classId].base.maxVitality,
     relics: [],
     acquired: [],
@@ -113,6 +114,10 @@ export function winFight(run, rng) {
     if (healed) rewards.push(`Your relics restore ${healed} Vitality.`);
   }
   rewards.push(...gainExp(run, EVENTS[type].exp));
+  if (type === "boss") {
+    run.divingRods += RULES.divingRods;
+    rewards.push(`You gain ${RULES.divingRods} Divining Rod${RULES.divingRods === 1 ? "" : "s"}.`);
+  }
   // The player picks the boss relic on the next screen.
   if (type === "boss") run.relicChoices = sample(relicPool(run, "major"), RULES.relicChoiceCount, rng);
   completeEvent(run);
@@ -163,6 +168,15 @@ export function proceed(prev, rng = Math.random) {
     run.screen = "doorways";
     run.doors = rollDoors(rng);
   }
+  return run;
+}
+
+// Spend a Divining Rod to draw new doorways. The new draw may repeat the old one.
+export function rerollDoors(prev, rng = Math.random) {
+  if (prev.screen !== "doorways" || prev.divingRods < 1) return prev;
+  const run = structuredClone(prev);
+  run.divingRods -= 1;
+  run.doors = rollDoors(rng);
   return run;
 }
 
