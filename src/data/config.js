@@ -44,8 +44,8 @@ export const CLASSES = {
     name: "Ol' Coot",
     blurb: "An aging fellow who casts powerful spells from their tome",
     sprite: "wizard",
-    base: { maxVitality: 11, shield: 0, attack: 8, crit: 10, regen: 10 },
-    points: { maxVitality: 1, shield: 0, attack: 3, crit: 1, regen: 1 },
+    base: { maxVitality: 11, shield: 0, attack: 8, crit: 5, regen: 10 },
+    points: { maxVitality: 1, shield: 0, attack: 2.5, crit: 1, regen: 0.75 },
     actions: ["fireball", "toxicCloud", "barrier", "rejuvenate"],
   },
   rascal: {

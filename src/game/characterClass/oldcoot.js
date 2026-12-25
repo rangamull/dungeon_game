@@ -4,7 +4,7 @@
 import { STATUSES } from "../../data/config.js";
 
 const REGEN_DIVISOR = 5;
-const CLOUD_PLAGUE = 3;
+export const CLOUD_PLAGUE = 3;
 
 // Toxic Cloud's damage scales with Regen.
 const regenPower = (stats) => Math.floor(stats.regen / REGEN_DIVISOR);

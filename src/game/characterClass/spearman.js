@@ -17,7 +17,7 @@ const prepareCrit = STATUSES.prepare.mods.crit;
 
 // Sweep gives up as much Attack as the Spearman has Shield.
 const sweepAttack = (stats) => Math.max(0, stats.attack - stats.shield);
-const prepareAttack = (run) => PREPARE_BASE_ATTACK + Math.floor(run.charLevel / 2);
+export const prepareAttack = (run) => PREPARE_BASE_ATTACK + Math.floor(run.charLevel / 2);
 const deflectValue = (stats) => Math.ceil((stats.attack + stats.shield) / 2);
 
 export default {

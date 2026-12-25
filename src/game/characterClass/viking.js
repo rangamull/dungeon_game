@@ -10,8 +10,8 @@ const RAGE_BASE = 2;
 const AXE_THROW_PENALTY_BASE = 2;
 
 // Strip: the Viking takes more from attacks and gains Attack. Both grow with level.
-const stripPower = (run) => STRIP_BASE + Math.floor(run.charLevel / 2);
-const ragePower = (run) => RAGE_BASE + Math.floor(run.charLevel / 2);
+export const stripPower = (run) => STRIP_BASE + Math.floor(run.charLevel / 2);
+export const ragePower = (run) => RAGE_BASE + Math.floor(run.charLevel / 2);
 // Axe Throw's damage is lowered by this much; it grows with level. Never below 0.
 const axeThrowPenalty = (run) => AXE_THROW_PENALTY_BASE + Math.floor(run.charLevel / 2);
 const axeThrowDamage = (stats, run) => Math.max(0, stats.attack - axeThrowPenalty(run));
