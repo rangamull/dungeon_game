@@ -66,7 +66,7 @@ function cootRollout(run) {
   return ["fireball", weakest.uid];
 }
 
-// Axe Throw finishes a weak enemy; Axe Flurry when three or more are left; Strip the toughest foe first; Feast when hurt.
+// Axe Throw finishes a weak enemy; Axe Flurry when three or more are left; Strip for Attack; Feast when hurt.
 function vikingRollout(run) {
   const { enemies, statuses } = run.combat;
   const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
@@ -75,8 +75,7 @@ function vikingRollout(run) {
   if (weakest.hp <= stats.attack - weakest.shield) return ["axeThrow", weakest.uid];
   if (enemies.length > 2) return ["axeFlurry"];
   if (run.hp < stats.maxVitality * 0.6 && !has(statuses, "feast")) return ["feast"];
-  const unstripped = enemies.find((e) => !has(e.statuses, "stripped"));
-  if (unstripped && !has(statuses, "rage")) return ["strip", unstripped.uid];
+  if (!has(statuses, "rage")) return ["strip"];
   return ["axeThrow", weakest.uid];
 }
 

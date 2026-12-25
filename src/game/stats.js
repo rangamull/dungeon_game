@@ -10,8 +10,9 @@ function addMods(total, mods = {}) {
   for (const key of Object.keys(mods)) if (key in total) total[key] += mods[key];
 }
 
+// Stats are whole numbers: fractions round down, then each stat is kept within its minimum (and Regen's cap).
 function floor(stats) {
-  for (const key of STAT_KEYS) stats[key] = Math.max(key === "maxVitality" ? 1 : 0, stats[key]);
+  for (const key of STAT_KEYS) stats[key] = Math.max(key === "maxVitality" ? 1 : 0, Math.floor(stats[key]));
   stats.regen = Math.min(RULES.maxRegen, stats.regen);
   return stats;
 }
@@ -45,7 +46,7 @@ const EFFECTS = {
 
 export const describeMods = (mods) =>
   Object.entries(mods)
-    .map(([k, v]) => EFFECTS[k]?.(v) ?? `${v > 0 ? "+" : "−"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
+    .map(([k, v]) => EFFECTS[k]?.(v) ?? `${v > 0 ? "+" : "-"}${Math.abs(v)}${k === "crit" || k === "regen" ? "%" : ""} ${LABELS[k]}`)
     .join(", ");
 
 export const statusTotal = (statuses, key) => statuses.reduce((sum, s) => sum + (statusMods(s)[key] ?? 0), 0);

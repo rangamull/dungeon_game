@@ -51,7 +51,7 @@ export const CLASSES = {
   rascal: {
     id: "rascal",
     name: "Rascal",
-    blurb: "A cheeky street urchin who fights dirty, plays tricks and crits hard.",
+    blurb: "A cheeky scallywag who fights dirty, plays tricks and crits hard.",
     sprite: "rascal",
     base: { maxVitality: 14, shield: 1, attack: 5, crit: 25, regen: 0 },
     points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
@@ -60,10 +60,10 @@ export const CLASSES = {
   viking: {
     id: "viking",
     name: "Viking",
-    blurb: "A topless axe-wielder with a blazing orange beard. Hits very hard and has a lot of Vitality.",
+    blurb: "An axe-wielding maniac. Hits very hard and has a lot of Vitality.",
     sprite: "viking",
-    base: { maxVitality: 20, shield: 0, attack: 8, crit: 15, regen: 0 },
-    points: { maxVitality: 3, shield: 1, attack: 2, crit: 1, regen: 0 },
+    base: { maxVitality: 19, shield: 0, attack: 8, crit: 15, regen: 0 },
+    points: { maxVitality: 2.5, shield: 0.5, attack: 1.5, crit: 1, regen: 0 },
     actions: ["axeThrow", "axeFlurry", "feast", "strip"],
   },
 };
@@ -289,10 +289,10 @@ export const STATUSES = {
   },
   feast: {
     name: "Feast",
-    desc: "Well fed: regenerates faster and crits more often.",
+    desc: "Well fed: regenerates faster.",
     icon: "🍖",
     buff: true,
-    mods: { regen: 50, crit: 20 },
+    mods: { regen: 30 },
     rounds: 2,
   },
   rage: {
@@ -799,8 +799,8 @@ export const RELICS = {
     sprite: "relicHungryBlade",
     name: "Hungry Blade",
     tier: "cursed",
-    text: "+4 Attack, but each attack that lands costs you 1 Vitality",
+    text: "+4 Attack, but each attack that lands costs you 2 Vitality",
     mods: { attack: 4 },
-    selfDamage: 1, // Vitality the player loses for each landed attack
+    selfDamage: 2, // Vitality the player loses for each landed attack
   },
 };

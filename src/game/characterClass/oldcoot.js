@@ -24,7 +24,7 @@ export default {
       name: "Fireball",
       target: "enemy",
       desc: "Burn one enemy with full Attack.",
-      hint: (stats) => `${stats.attack} damage before Shield`,
+      hint: (stats) => `${stats.attack} damage.`,
       use(turn, targets) {
         for (const enemy of targets) turn.strike(enemy, turn.stats.attack, this.name);
       },

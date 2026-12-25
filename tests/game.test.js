@@ -779,24 +779,24 @@ test("Peek-a-Boo! only catches each enemy off guard once per fight", () => {
   assert.equal(end.hp, startHp - (10 - playerStats(run).shield));
 });
 
-test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued for five rounds", () => {
+test("Toxic Caltrops deals 1 to every enemy, ignoring Shield, and leaves Plagued for four rounds", () => {
   let run = rascal([foe("gnome", { attack: 0, shield: 5 }), foe("gnome", { n: 1, attack: 0, shield: 5 })]);
   run = last(resolveRound(run, "toxicCaltrops", null, never));
   for (const enemy of run.combat.enemies) {
-    assert.equal(enemy.statuses.find((s) => s.id === "plagued").rounds, 4); // five rounds, one round-end gone
+    assert.equal(enemy.statuses.find((s) => s.id === "plagued").rounds, 3); // four rounds, one round-end gone
     assert.ok(enemy.statuses.some((s) => s.id === "itchy")); // and Itchy
   }
-  for (let i = 0; i < 3; i++) run = last(resolveRound(run, "honedBlade", null, never));
+  for (let i = 0; i < 2; i++) run = last(resolveRound(run, "honedBlade", null, never));
   assert.ok(run.combat.enemies.every((e) => e.statuses.some((s) => s.id === "plagued")));
   run = last(resolveRound(run, "honedBlade", null, never));
   assert.ok(run.combat.enemies.every((e) => !e.statuses.some((s) => s.id === "plagued")));
 });
 
-test("Undercover Operation heals half of Attack plus Shield and does not make the Rascal Itchy", () => {
+test("Undercover Operation heals a third of Attack plus Shield and does not make the Rascal Itchy", () => {
   const run = rascal([foe("gnome", { attack: 0 })], { hp: 5 });
   const { attack, shield } = playerStats(run);
   const end = last(resolveRound(run, "undercover", null, never));
-  assert.ok(logText(end).includes(`heals ${Math.ceil((attack + shield) / 2)}.`));
+  assert.ok(logText(end).includes(`heals ${Math.ceil((attack + shield) / 3)}.`));
   assert.ok(!end.combat.statuses.some((s) => s.id === "itchy"));
 });
 
@@ -961,7 +961,7 @@ test("Hungry Blade: +4 Attack, and each landed attack costs 1 Vitality", () => {
   run.combat.intents = [{ uid: "gnome-0", action: null, targetUid: null }];
   run.hp = 10;
   const end = last(resolveRound(run, "lunge", "gnome-0", never));
-  assert.equal(end.hp, 9);
+  assert.equal(end.hp, 8); // Hungry Blade costs 2 Vitality per landed attack
 });
 
 test("Hungry Blade can kill the player, and is named as the cause", () => {
@@ -989,14 +989,18 @@ test("Hungry Blade that drops the player to zero on the killing blow is a defeat
 
 test("viking base stats match the design", () => {
   const run = createRun("T", "viking");
-  assert.deepEqual(playerStats(run), { maxVitality: 22, shield: 0, attack: 8, crit: 12, regen: 0 });
+  assert.deepEqual(playerStats(run), { maxVitality: 19, shield: 0, attack: 8, crit: 15, regen: 0 });
 });
 
-test("viking Strip marks the enemy and raises the Viking's Attack", () => {
+test("viking Strip makes the Viking take more damage and raises their Attack", () => {
   const run = fight([foe("gnome")], { classId: "viking" });
-  const next = last(resolveRound(run, "strip", "gnome-0", never));
-  const stripped = next.combat.enemies[0].statuses.find((s) => s.id === "stripped");
+  const next = last(resolveRound(run, "strip", null, never));
+  const stripped = next.combat.statuses.find((s) => s.id === "stripped");
   assert.equal(stripped.mods.susceptible, 2 + Math.floor(run.charLevel / 2));
+  assert.equal(
+    next.combat.enemies[0].statuses.some((s) => s.id === "stripped"),
+    false,
+  );
   const rage = next.combat.statuses.find((s) => s.id === "rage");
   assert.equal(rage.mods.attack, 2 + run.charLevel);
 });

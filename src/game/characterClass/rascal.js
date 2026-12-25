@@ -14,7 +14,7 @@ const honedCrit = STATUSES.honed.mods.crit;
 // Itch and Plague strengths grow slowly with level.
 const itchPower = (run) => ITCH_BASE + Math.floor(run.charLevel / ITCH_LEVELS);
 const plaguePower = (run) => PLAGUE_BASE + Math.floor(run.charLevel / PLAGUE_LEVELS);
-// Undercover Operation heals half of Attack plus Shield, rounded up.
+// Undercover Operation heals 1/3 of Attack plus Shield, rounded up.
 const undercoverHeal = (stats) => Math.ceil((stats.attack + stats.shield) / 3);
 // Peek-a-Boo! hits for Attack minus the Rascal's level, never below 0.
 const peekDamage = (stats, run) => Math.max(0, stats.attack - run.charLevel);
@@ -25,7 +25,7 @@ export default {
       name: "Peek-a-Boo!",
       target: "enemy",
       desc: "Strike one enemy for Attack minus your level. The first time, it's also caught off guard and flinches.",
-      hint: (stats, run) => `${peekDamage(stats, run)} damage before Shield, Flinch the first time`,
+      hint: (stats, run) => `${peekDamage(stats, run)} damage, Flinches once per enemy`,
       use(turn, targets) {
         for (const enemy of targets) {
           const landed = turn.strike(enemy, peekDamage(turn.stats, turn.run), this.name, { hasEffect: true });
