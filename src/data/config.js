@@ -54,7 +54,7 @@ export const CLASSES = {
     blurb: "A cheeky scallywag who fights dirty, plays tricks and crits hard.",
     sprite: "rascal",
     base: { maxVitality: 14, shield: 1, attack: 5, crit: 25, regen: 0 },
-    points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
+    points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 0.75 },
     actions: ["peekABoo", "undercover", "toxicCaltrops", "honedBlade"],
   },
   viking: {
@@ -62,7 +62,7 @@ export const CLASSES = {
     name: "Viking",
     blurb: "An axe-wielding maniac. Hits very hard and has a lot of Vitality.",
     sprite: "viking",
-    base: { maxVitality: 19, shield: 0, attack: 8, crit: 15, regen: 0 },
+    base: { maxVitality: 18, shield: 0, attack: 8, crit: 15, regen: 0 },
     points: { maxVitality: 2.5, shield: 0.5, attack: 1.5, crit: 1, regen: 0 },
     actions: ["axeThrow", "axeFlurry", "feast", "strip"],
   },

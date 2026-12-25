@@ -50,11 +50,11 @@ async function report() {
     const arrivals = results.flatMap((r) => r.entered[tier] ?? []);
     if (arrivals.length) {
       const mean = (key) => (arrivals.reduce((sum, a) => sum + a[key], 0) / arrivals.length).toFixed(1);
-      console.log(`  arriving at:            level ${mean("level")}, ${mean("maxVitality")} Vitality, ${mean("shield")} Shield, ${mean("attack")} Attack, ${mean("crit")}% Crit`);
+      console.log(`  arriving at:            level ${mean("level")}, ${mean("maxVitality")} Vitality, ${mean("shield")} Shield, ${mean("attack")} Attack, ${mean("crit")}% Crit, ${mean("regen")}% Regen`);
     }
   }
   console.log(`Final boss won once met:  ${percent(wins, bosses.length)}`);
-  if (bosses.length) console.log(`Average at final boss:    level ${average("level")}, ${average("maxVitality")} Vitality, ${average("shield")} Shield, ${average("attack")} Attack, ${average("crit")}% Crit`);
+  if (bosses.length) console.log(`Average at final boss:    level ${average("level")}, ${average("maxVitality")} Vitality, ${average("shield")} Shield, ${average("attack")} Attack, ${average("crit")}% Crit, ${average("regen")}% Regen`);
 
   const deaths = {};
   for (const { death } of results) if (death) deaths[death] = (deaths[death] ?? 0) + 1;

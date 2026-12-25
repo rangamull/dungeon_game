@@ -62,9 +62,9 @@ const SPRITES = {
     rows: [
       "....oooooooo....",
       "...obbbbbbbbo...",
-      "..obbssssssbbocc",
+      "..obbssssssbcccc",
       "..obsessssesbccc",
-      "..obssssssssbocc",
+      "..obsssssssscccc",
       "..obbbbbbbbbbo.w",
       "...obbbbbbbbo..w",
       "....obbbbbbo...w",
