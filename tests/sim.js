@@ -1,9 +1,9 @@
-// Balance check. Usage: npm run sim -- --runs=1000 --rollouts=16 --seed=1 --class=oldcoot
+// Balance check. Usage: npm run sim -- --runs=1000 --rollouts=16 --seed=1 --class=oldcoot (or --class=all for every class in turn)
 // The same seed and code give the same result. Compare changes using the same settings.
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { RULES } from "../src/data/config.js";
+import { CLASSES, RULES } from "../src/data/config.js";
 import { playRun } from "./bot.js";
 
 if (isMainThread) await report();
@@ -27,12 +27,18 @@ async function simulate(seeds, rollouts, classId) {
 
 async function report() {
   const { values } = parseArgs({ options: { runs: { type: "string", default: "1000" }, rollouts: { type: "string", default: "16" }, seed: { type: "string", default: "1" }, class: { type: "string", default: "spearman" } } });
+  // --class=all runs every class one after another, each with the same settings and seed.
+  const classes = values.class === "all" ? Object.keys(CLASSES) : [values.class];
+  for (const classId of classes) await reportClass(classId, values);
+}
+
+async function reportClass(classId, values) {
   const runs = Number(values.runs);
   const seed = Number(values.seed);
   const results = await simulate(
     Array.from({ length: runs }, (_, i) => seed * 1_000_000 + i),
     Number(values.rollouts),
-    values.class,
+    classId,
   );
 
   const percent = (part, whole) => (whole ? `${((100 * part) / whole).toFixed(1)}%` : "n/a");
@@ -41,7 +47,7 @@ async function report() {
   const average = (key) => (bosses.reduce((sum, r) => sum + r.finalBoss[key], 0) / bosses.length).toFixed(1);
   const margin = (196 * Math.sqrt(((wins / runs) * (1 - wins / runs)) / runs)).toFixed(1);
 
-  console.log(`${values.class}: ${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
+  console.log(`${classId}: ${runs} runs, ${values.rollouts} rollouts, seed ${seed}`);
   console.log(`Full-run wins:            ${percent(wins, runs)} (±${margin})`);
   for (let tier = 1; tier <= RULES.finalTier; tier++) {
     const reached = results.filter((r) => r.tiersCleared >= tier - 1).length;

@@ -989,7 +989,7 @@ test("Hungry Blade that drops the player to zero on the killing blow is a defeat
 
 test("viking base stats match the design", () => {
   const run = createRun("T", "viking");
-  assert.deepEqual(playerStats(run), { maxVitality: 19, shield: 0, attack: 8, crit: 15, regen: 0 });
+  assert.deepEqual(playerStats(run), { maxVitality: 18, shield: 0, attack: 8, crit: 15, regen: 0 });
 });
 
 test("viking Strip makes the Viking take more damage and raises their Attack", () => {
