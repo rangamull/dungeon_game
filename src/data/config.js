@@ -57,6 +57,15 @@ export const CLASSES = {
     points: { maxVitality: 2, shield: 0, attack: 2, crit: 3, regen: 1 },
     actions: ["peekABoo", "undercover", "toxicCaltrops", "honedBlade"],
   },
+  viking: {
+    id: "viking",
+    name: "Viking",
+    blurb: "A topless axe-wielder with a blazing orange beard. Hits very hard and has a lot of Vitality.",
+    sprite: "viking",
+    base: { maxVitality: 20, shield: 0, attack: 8, crit: 15, regen: 0 },
+    points: { maxVitality: 3, shield: 1, attack: 2, crit: 1, regen: 0 },
+    actions: ["axeThrow", "axeFlurry", "feast", "strip"],
+  },
 };
 
 // The `susceptible` mod adds that much to every incoming attack, before Shield and Parry.
@@ -262,6 +271,46 @@ export const STATUSES = {
     permanent: true,
   },
   // Like Prepare, it lasts through the next turn, so the 2 rounds cover this round's end and the next turn.
+  keenAim: {
+    name: "Keen Aim",
+    desc: "Eyes fixed on the target: much more likely to crit this strike.",
+    icon: "◎",
+    buff: true,
+    mods: { crit: 40 },
+    rounds: 1,
+  },
+  bloodlust: {
+    name: "Bloodlust",
+    desc: "Each blow drains life back into the wielder.",
+    icon: "♥",
+    buff: true,
+    mods: { lifesteal: 20 },
+    rounds: 1,
+  },
+  feast: {
+    name: "Feast",
+    desc: "Well fed: regenerates faster and crits more often.",
+    icon: "🍖",
+    buff: true,
+    mods: { regen: 50, crit: 20 },
+    rounds: 2,
+  },
+  rage: {
+    name: "Rage",
+    desc: "Stripped of pride, the Viking swings harder.",
+    icon: "⚔",
+    buff: true,
+    mods: { attack: 2 },
+    rounds: 3,
+  },
+  stripped: {
+    name: "Stripped",
+    desc: "Armour and dignity gone: every attack hits harder.",
+    icon: "◌",
+    buff: false,
+    mods: { susceptible: 2 },
+    rounds: 3,
+  },
   honed: {
     name: "Honed Blade",
     desc: "A killing edge: far more likely to crit on your next turn.",

@@ -40,7 +40,7 @@ function options(run) {
 }
 
 // Cheap policies used to finish a fight during the search.
-const ROLLOUTS = { oldcoot: (run) => cootRollout(run), rascal: (run) => rascalRollout(run) };
+const ROLLOUTS = { oldcoot: (run) => cootRollout(run), rascal: (run) => rascalRollout(run), viking: (run) => vikingRollout(run) };
 const rolloutAction = (run) => (ROLLOUTS[run.classId] ?? spearmanRollout)(run);
 
 // Peek-a-Boo! finishes or softens a target; Caltrops when several enemies can be plagued; Honed Blade before a hit.
@@ -64,6 +64,20 @@ function cootRollout(run) {
   if ((style === "guard" || style === "wall") && !has(statuses, "barrier")) return ["barrier"];
   if ((style === "heal" || style === "wall") && !has(statuses, "rejuvenate") && run.hp < playerStats(run).maxVitality) return ["rejuvenate"];
   return ["fireball", weakest.uid];
+}
+
+// Axe Throw finishes a weak enemy; Axe Flurry when three or more are left; Strip the toughest foe first; Feast when hurt.
+function vikingRollout(run) {
+  const { enemies, statuses } = run.combat;
+  const weakest = [...enemies].sort((a, b) => a.hp - b.hp)[0];
+  const has = (list, id) => list.some((s) => s.id === id);
+  const stats = playerStats(run);
+  if (weakest.hp <= stats.attack - weakest.shield) return ["axeThrow", weakest.uid];
+  if (enemies.length > 2) return ["axeFlurry"];
+  if (run.hp < stats.maxVitality * 0.6 && !has(statuses, "feast")) return ["feast"];
+  const unstripped = enemies.find((e) => !has(e.statuses, "stripped"));
+  if (unstripped && !has(statuses, "rage")) return ["strip", unstripped.uid];
+  return ["axeThrow", weakest.uid];
 }
 
 function spearmanRollout(run) {

@@ -986,3 +986,17 @@ test("Hungry Blade that drops the player to zero on the killing blow is a defeat
   assert.equal(end.combat.over, "defeat");
   assert.equal(end.killedBy, RELICS.hungryBlade.name);
 });
+
+test("viking base stats match the design", () => {
+  const run = createRun("T", "viking");
+  assert.deepEqual(playerStats(run), { maxVitality: 22, shield: 0, attack: 8, crit: 12, regen: 0 });
+});
+
+test("viking Strip marks the enemy and raises the Viking's Attack", () => {
+  const run = fight([foe("gnome")], { classId: "viking" });
+  const next = last(resolveRound(run, "strip", "gnome-0", never));
+  const stripped = next.combat.enemies[0].statuses.find((s) => s.id === "stripped");
+  assert.equal(stripped.mods.susceptible, 2 + Math.floor(run.charLevel / 2));
+  const rage = next.combat.statuses.find((s) => s.id === "rage");
+  assert.equal(rage.mods.attack, 2 + run.charLevel);
+});

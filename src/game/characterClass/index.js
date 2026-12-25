@@ -2,5 +2,6 @@
 import oldcoot from "./oldcoot.js";
 import rascal from "./rascal.js";
 import spearman from "./spearman.js";
+import viking from "./viking.js";
 
-export const CLASS_LOGIC = { spearman, oldcoot, rascal };
+export const CLASS_LOGIC = { spearman, oldcoot, rascal, viking };
